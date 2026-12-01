@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A self-paced learning hub on using AI to your advantage: harnesses, skills and more. Covers Claude and GitHub Copilot.">
+<title>AI Field Guide · Self-learning hub</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M18 44 32 16l14 28' stroke='%237dd3fc' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='36' r='4' fill='%23f0abfc'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg:#0b1020; --bg-2:#0f1629; --panel:#131b31; --panel-2:#18223d;
+  --line:#243052; --line-2:#2f3d66;
+  --text:#e6ebf5; --muted:#9aa6c2; --faint:#6b7799;
+  --accent:#7dd3fc; --accent-2:#a78bfa; --accent-3:#f0abfc;
+  --claude:#e8a87c; --copilot:#7ee0a1; --both:#7dd3fc;
+  --warn:#fbbf24;
+  --radius:14px; --radius-sm:9px;
+  --sidebar:290px;
+  --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
+  --shadow:0 10px 30px -12px rgba(0,0,0,.6);
+}
+[data-theme="light"]{
+  --bg:#f6f7fb; --bg-2:#eef1f8; --panel:#ffffff; --panel-2:#f3f5fb;
+  --line:#dde3f0; --line-2:#c9d2e6;
+  --text:#172036; --muted:#4e5a78; --faint:#7a86a3;
+  --accent:#0284c7; --accent-2:#7c3aed; --accent-3:#c026d3;
+  --claude:#c2622b; --copilot:#15803d; --both:#0369a1;
+  --warn:#b45309;
+  --shadow:0 10px 30px -15px rgba(20,30,60,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.65;font-size:16.5px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--accent-2) 18%,transparent),transparent 60%),
+             radial-gradient(700px 500px at 10% 110%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 60%)}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--panel-2);border:1px solid var(--line);padding:.1em .4em;border-radius:6px}
+pre{font-family:var(--mono);font-size:13.5px;line-height:1.55;background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:16px 18px;overflow:auto;margin:16px 0}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.tok-k{color:var(--accent-2)} .tok-s{color:var(--copilot)} .tok-c{color:var(--faint);font-style:italic} .tok-h{color:var(--accent);font-weight:600}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);background:color-mix(in srgb,var(--bg-2) 92%,transparent);
+  backdrop-filter:blur(10px);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:40;transition:transform .3s ease}
+.brand{display:flex;align-items:center;gap:12px;padding:20px 20px 14px}
+.brand-mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0b1020;font-weight:800}
+.brand h1{font-size:17px;margin:0;letter-spacing:-.01em}
+.brand small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+.search{margin:0 16px 10px;position:relative}
+.search input{width:100%;padding:10px 12px 10px 34px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:14px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--faint)}
+nav.toc{flex:1;overflow-y:auto;padding:6px 10px 20px}
+.toc-group{margin:6px 0 2px}
+.toc-row{display:flex;align-items:center;gap:2px}
+.toc-row .toc-topic{flex:1;min-width:0}
+.toc-toggle{flex:none;width:34px;height:34px;border-radius:9px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.toc-toggle:hover{background:var(--panel);color:var(--text)}
+.toc-toggle svg{width:16px;height:16px;transition:transform .25s ease}
+.toc-group.open .toc-toggle svg{transform:rotate(90deg)}
+.toc-sub-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.toc-group.open .toc-sub-wrap{grid-template-rows:1fr}
+.toc-sub-wrap > .toc-sub{overflow:hidden;min-height:0}
+.toc-tools{display:flex;gap:6px;padding:0 16px 6px}
+.toc-tools button{flex:1;font-size:12px;padding:6px 8px;justify-content:center}
+mark{background:color-mix(in srgb,var(--accent) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.toc-topic{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:10px;border:0;background:none;color:var(--text);
+  font:inherit;font-weight:650;font-size:14.5px;text-align:left;cursor:pointer;text-decoration:none}
+.toc-topic:hover{background:var(--panel)}
+.toc-topic.active{color:var(--accent)}
+.toc-sub{list-style:none;margin:0 0 0 22px;padding:0 0 0 12px;border-left:1px solid var(--line)}
+.toc-sub a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:13.5px}
+.toc-sub a:hover{color:var(--text);background:var(--panel)}
+.toc-sub a.active{color:var(--text);background:var(--panel);box-shadow:inset 2px 0 0 var(--accent)}
+.side-foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--line-2)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0b1020;border:0;font-weight:650}
+
+.topbar{display:none;position:sticky;top:0;z-index:30;align-items:center;gap:12px;padding:10px 14px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .title{font-weight:700;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scrim{display:none}
+
+main{margin-left:var(--sidebar);min-height:100vh}
+.content{max-width:900px;margin:0 auto;padding:40px 36px 120px}
+
+/* ============================================================
+   CONTENT BLOCKS
+   ============================================================ */
+.hero{padding:34px 0 10px}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.hero h2{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.02em;margin:10px 0 14px}
+.grad{background:linear-gradient(90deg,var(--accent),var(--accent-2),var(--accent-3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18.5px;color:var(--muted);max-width:68ch}
+
+section.topic{padding-top:40px}
+.topic-head{display:flex;align-items:center;gap:16px;margin:30px 0 8px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.topic-head .badge{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 25%,var(--panel)),color-mix(in srgb,var(--accent-2) 25%,var(--panel)));border:1px solid var(--line-2);flex:none}
+.topic-head h2{margin:0;font-size:clamp(26px,4vw,34px);letter-spacing:-.02em}
+.topic-head p{margin:2px 0 0;color:var(--muted)}
+
+article.lesson{scroll-margin-top:70px;padding:30px 0 10px}
+article.lesson > h3{font-size:23px;letter-spacing:-.01em;margin:0 0 6px;display:flex;align-items:baseline;gap:12px}
+article.lesson > h3 .idx{font-size:13px;color:var(--faint);font-family:var(--mono);font-weight:500}
+h4{font-size:17px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px} li{margin:6px 0}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin:18px 0;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:18px 0}
+.grid .card{margin:0}
+.card h5{margin:0 0 6px;font-size:15.5px}
+.card p{margin:6px 0;color:var(--muted);font-size:15px}
+.icon-dot{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;margin-bottom:10px;background:var(--panel-2);font-size:17px}
+
+.callout{border-radius:var(--radius-sm);padding:14px 16px 14px 46px;margin:18px 0;position:relative;border:1px solid;font-size:15.5px}
+.callout::before{position:absolute;left:15px;top:13px;font-size:17px}
+.callout.tip{border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent)} .callout.tip::before{content:"💡"}
+.callout.em{border-color:color-mix(in srgb,var(--accent-2) 45%,transparent);background:color-mix(in srgb,var(--accent-2) 9%,transparent)} .callout.em::before{content:"🧭"}
+.callout.warn{border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 8%,transparent)} .callout.warn::before{content:"⚠️"}
+.callout strong:first-child{display:block;margin-bottom:2px}
+
+/* portability tags */
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:99px;border:1px solid;vertical-align:middle;white-space:nowrap}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.tag.both{color:var(--both);border-color:color-mix(in srgb,var(--both) 45%,transparent);background:color-mix(in srgb,var(--both) 10%,transparent)}
+.tag.claude{color:var(--claude);border-color:color-mix(in srgb,var(--claude) 45%,transparent);background:color-mix(in srgb,var(--claude) 10%,transparent)}
+.tag.copilot{color:var(--copilot);border-color:color-mix(in srgb,var(--copilot) 45%,transparent);background:color-mix(in srgb,var(--copilot) 10%,transparent)}
+
+.table-wrap{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:var(--radius-sm);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel-2);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+
+/* diagrams */
+figure.diagram{margin:22px 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);position:relative}
+figure.diagram svg{width:100%;height:auto;display:block}
+figure.diagram figcaption{font-size:13.5px;color:var(--muted);margin-top:10px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.replay{font-size:12px;padding:5px 10px}
+svg text{font-family:var(--font)}
+.d-box{fill:var(--panel-2);stroke:var(--line-2);stroke-width:1.5}
+.d-text{fill:var(--text);font-size:14px;font-weight:600}
+.d-sub{fill:var(--muted);font-size:11.5px}
+.d-line{stroke-width:2;fill:none}
+.d-line:not([stroke]){stroke:var(--line-2)}
+
+/* self-check */
+details.check{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;overflow:hidden}
+details.check summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.check summary::-webkit-details-marker{display:none}
+details.check summary::before{content:"?";flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--panel-2);color:var(--accent)}
+details.check[open] summary::before{content:"✓";color:var(--copilot)}
+details.check > div{padding:0 16px 14px 48px;color:var(--muted)}
+
+
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding:4px 0 10px 44px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--accent)}
+
+.tabs{margin:18px 0}
+.tab-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:-1px}
+.tab-btns button{padding:9px 14px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg-2);color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.tab-btns button[aria-selected="true"]{background:var(--panel);color:var(--text);font-weight:650}
+.tab-panel{background:var(--panel);border:1px solid var(--line);border-radius:0 var(--radius-sm) var(--radius-sm) var(--radius-sm);padding:16px 20px}
+.tab-panel[hidden]{display:none}
+
+.empty-hit{display:none;padding:10px;color:var(--faint);font-size:13px}
+footer.site{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:var(--faint);font-size:13.5px}
+
+/* ============================================================
+   ANIMATIONS (only run when figure is in view: .play)
+   ============================================================ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pulseRing{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes dash{to{stroke-dashoffset:0}}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 10px var(--accent))}}
+@keyframes fill{from{width:0}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.anim{opacity:0}
+.play .anim{animation:fadeUp .6s ease forwards;animation-delay:var(--d,0s)}
+.play .ring{animation:fadeUp .6s ease forwards, pulseRing 3.2s ease-in-out infinite;animation-delay:var(--d,0s), calc(var(--d,0s) + .6s)}
+.flowline{stroke-dasharray:6 6;animation:flow 1s linear infinite}
+.draw{stroke-dasharray:var(--len,600);stroke-dashoffset:var(--len,600)}
+.play .draw{animation:dash 1.4s ease forwards;animation-delay:var(--d,0s)}
+.play .glow{animation:glow 2.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+.play .anim.glow{animation:fadeUp .6s ease forwards, glow 2.4s ease-in-out infinite;animation-delay:var(--d,0s), calc(var(--d,0s) + .6s)}
+.blink{animation:blink 1.4s ease-in-out infinite}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}
+  .anim{opacity:1}
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:960px){
+  .sidebar{transform:translateX(-100%);width:min(86vw,320px);box-shadow:var(--shadow)}
+  body.nav-open .sidebar{transform:none}
+  body.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:35}
+  .topbar{display:flex}
+  main{margin-left:0}
+  .content{padding:18px 18px 100px}
+  .hero{padding-top:14px}
+}
+@media (max-width:520px){
+  body{font-size:16px}
+  .lead{font-size:17px}
+  .card{padding:16px}
+  figure.diagram{padding:12px}
+  .callout{padding-left:42px}
+  pre{font-size:12.5px;padding:12px}
+}
+@media print{
+  .sidebar,.topbar,.replay{display:none!important}
+  main{margin:0} .anim{opacity:1!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     MOBILE TOP BAR
+     ============================================================ -->
+<header class="topbar">
+  <button class="btn" id="openNav" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <span class="title" id="topTitle">AI Field Guide</span>
+</header>
+<div class="scrim" id="scrim"></div>
+
+<!-- ============================================================
+     SIDEBAR (the menu is generated from the sections in <main>)
+     ============================================================ -->
+<aside class="sidebar" id="sidebar" aria-label="Course navigation">
+  <div class="brand">
+    <div class="brand-mark">AI</div>
+    <div><h1>AI Field Guide</h1><small>A learning library for engineering leaders</small></div>
+  </div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="filter" type="search" placeholder="Search the library…" aria-label="Search the library">
+  </div>
+  <div class="toc-tools">
+    <button class="btn" id="expandAll">Expand all</button>
+    <button class="btn" id="collapseAll">Collapse all</button>
+  </div>
+  <nav class="toc" id="toc"></nav>
+  <div class="empty-hit" id="noHits">No lessons match.</div>
+  <div class="side-foot">
+    <button class="btn" id="themeBtn" aria-label="Toggle light or dark theme">◐ Theme</button>
+  </div>
+</aside>
+
+<main>
+<div class="content">
+
+<!-- HERO -->
+  <div class="hero">
+    <div class="eyebrow">Learning library · last reviewed December 2026</div>
+    <h2>Use AI to your <span class="grad">advantage</span>, not just your autocomplete.</h2>
+    <p class="lead">A reference library of short, visual explainers on the concepts that turn AI tools into dependable collaborators. Each idea is mapped to <strong>Claude</strong> and <strong>GitHub Copilot</strong>, and grounded in three jobs: writing proposals for organisational change, testing technical POCs and getting more done.</p>
+  </div>
+
+<!-- ============================================================
+     AI HARNESSES
+     ============================================================ -->
+<section class="topic" id="harnesses" data-title="AI harnesses" data-icon="🧰">
+  <div class="topic-head">
+    <div class="badge">🧰</div>
+    <div><h2>AI harnesses</h2><p>Why the same model feels smart in one tool and clumsy in another.</p></div>
+  </div>
+
+  <!-- 1.1 -->
+  <article class="lesson" id="h-what" data-title="What is a harness?">
+    <h3>What is a harness? <span class="tag both">Transferable</span></h3>
+    <p>A <strong>model</strong> (Claude Opus, GPT, Gemini) only predicts text. On its own it can't read your repo, run a test or remember last week. The <strong>harness</strong> is all the software wrapped around the model that turns it into something useful. It decides what the model sees, which tools it can call, what needs your approval and when the work counts as finished.</p>
+    <p>A good comparison is an engine and a car. The model is the engine. The harness is the chassis, steering, brakes and dashboard. Put the same engine in a go-kart and in a lorry and you get very different results.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 400" role="img" aria-label="Concentric layers: the model at the centre, wrapped by context, tools, the agent loop, and guardrails and interface">
+        <defs>
+          <radialGradient id="core" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="var(--accent-3)"/><stop offset="1" stop-color="var(--accent-2)"/></radialGradient>
+        </defs>
+        <g transform="translate(250 200)">
+          <circle class="ring anim" style="--d:1.2s" r="185" fill="none" stroke="var(--copilot)" stroke-width="2" stroke-dasharray="4 6"/>
+          <circle class="ring anim" style="--d:.9s"  r="145" fill="color-mix(in srgb,var(--accent) 6%,transparent)" stroke="var(--accent)" stroke-width="2"/>
+          <circle class="ring anim" style="--d:.6s"  r="105" fill="color-mix(in srgb,var(--accent-2) 8%,transparent)" stroke="var(--accent-2)" stroke-width="2"/>
+          <circle class="ring anim" style="--d:.3s"  r="66"  fill="color-mix(in srgb,var(--claude) 10%,transparent)" stroke="var(--claude)" stroke-width="2"/>
+          <circle class="anim glow" style="--d:0s" r="34" fill="url(#core)"/>
+          <text class="anim" style="--d:0s" text-anchor="middle" y="5" fill="#0b1020" font-weight="800" font-size="14">MODEL</text>
+        </g>
+        <g font-size="13" font-weight="600">
+          <g class="anim" style="--d:.3s"><line x1="300" y1="160" x2="520" y2="70" class="d-line"/><circle cx="520" cy="70" r="5" fill="var(--claude)"/><text x="532" y="66" class="d-text">Context</text><text x="532" y="83" class="d-sub">instructions, files, memory</text></g>
+          <g class="anim" style="--d:.6s"><line x1="345" y1="175" x2="520" y2="150" class="d-line"/><circle cx="520" cy="150" r="5" fill="var(--accent-2)"/><text x="532" y="146" class="d-text">Tools</text><text x="532" y="163" class="d-sub">read, edit, shell, search, MCP</text></g>
+          <g class="anim" style="--d:.9s"><line x1="385" y1="215" x2="520" y2="235" class="d-line"/><circle cx="520" cy="235" r="5" fill="var(--accent)"/><text x="532" y="231" class="d-text">Agent loop</text><text x="532" y="248" class="d-sub">plan → act → check → repeat</text></g>
+          <g class="anim" style="--d:1.2s"><line x1="420" y1="275" x2="520" y2="320" class="d-line"/><circle cx="520" cy="320" r="5" fill="var(--copilot)"/><text x="532" y="316" class="d-text">Guardrails &amp; UI</text><text x="532" y="333" class="d-sub">permissions, approvals, UI</text></g>
+        </g>
+      </svg>
+      <figcaption><span>Everything outside the core circle is the harness. That is where most of the difference between tools comes from.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <div class="callout em"><strong>Why this matters for an engineering leader</strong>When people compare "Claude vs Copilot", they're often comparing <em>harnesses</em>, not models. Copilot can run Claude models, so the same model can sit behind two very different experiences. When you assess tools for your teams, judge the harness: what context it gathers, what it can do, and what it asks permission for.</div>
+
+    <details class="check"><summary>If two tools use the same model, why might one fix a failing test and the other just suggest code?</summary><div>The harness. One may let the model run the test suite, read the output and try again in a loop. The other may only return text. Tools and the loop make the difference, not the model.</div></details>
+  </article>
+
+  <!-- 1.2 -->
+  <article class="lesson" id="h-loop" data-title="The agent loop">
+    <h3>The agent loop <span class="tag both">Transferable</span></h3>
+    <p>"Agentic" harnesses don't answer once and stop. They run a <strong>loop</strong>: gather context, decide on an action, take it with a tool, look at the result, and go again until the goal is met or they need you. That loop is what lets an agent build a POC rather than just describe one.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 360" role="img" aria-label="The agent loop: gather context, plan, act with tools, verify, repeat, with a human checkpoint">
+        <path id="loopPath" d="M360 60 A140 120 0 1 1 359.9 60" fill="none" stroke="var(--line-2)" stroke-width="2" stroke-dasharray="6 6" class="flowline"/>
+        <g class="anim" style="--d:.1s"><rect x="290" y="30" width="140" height="56" rx="14" class="d-box" stroke="var(--claude)"/><text x="360" y="54" text-anchor="middle" class="d-text">1 · Gather</text><text x="360" y="72" text-anchor="middle" class="d-sub">read files, docs, memory</text></g>
+        <g class="anim" style="--d:.4s"><rect x="455" y="152" width="140" height="56" rx="14" class="d-box" stroke="var(--accent-2)"/><text x="525" y="176" text-anchor="middle" class="d-text">2 · Plan</text><text x="525" y="194" text-anchor="middle" class="d-sub">choose next step</text></g>
+        <g class="anim" style="--d:.7s"><rect x="290" y="274" width="140" height="56" rx="14" class="d-box" stroke="var(--accent)"/><text x="360" y="298" text-anchor="middle" class="d-text">3 · Act</text><text x="360" y="316" text-anchor="middle" class="d-sub">edit, run, search</text></g>
+        <g class="anim" style="--d:1s"><rect x="125" y="152" width="140" height="56" rx="14" class="d-box" stroke="var(--copilot)"/><text x="195" y="176" text-anchor="middle" class="d-text">4 · Verify</text><text x="195" y="194" text-anchor="middle" class="d-sub">tests, output, diff</text></g>
+        <circle r="9" fill="var(--accent-3)"><animateMotion dur="5s" repeatCount="indefinite" rotate="auto"><mpath href="#loopPath"/></animateMotion></circle>
+        <g class="anim" style="--d:1.3s">
+          <rect x="590" y="40" width="118" height="64" rx="12" fill="none" stroke="var(--warn)" stroke-dasharray="4 4"/>
+          <text x="649" y="66" text-anchor="middle" class="d-text" fill="var(--warn)">👤 You</text>
+          <text x="649" y="86" text-anchor="middle" class="d-sub">approve / redirect</text>
+          <path d="M590 80 Q 520 90 455 165" class="d-line" stroke="var(--warn)" stroke-dasharray="4 4"/>
+        </g>
+        <text x="360" y="188" text-anchor="middle" class="d-sub anim" style="--d:1.5s">repeats until done</text>
+      </svg>
+      <figcaption><span>The dot is one turn of the loop. Approvals let you step in at the risky moments.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <h4>What makes a loop work well</h4>
+    <ul>
+      <li><strong>A clear definition of "done".</strong> "Tests pass" or "the doc has these five sections" gives the agent a target to check against.</li>
+      <li><strong>A way to verify.</strong> If it can run tests, linters or a build, it can fix its own mistakes. Without that, it can only guess.</li>
+      <li><strong>Good starting context.</strong> Repo instructions, a spec or a skill save the agent from rediscovering what you already know.</li>
+    </ul>
+    <div class="callout tip"><strong>Use it this week: POCs</strong>Before you ask an agent to build a POC, write three lines: the goal, how to check it worked (a command or a test) and what's out of scope. It's the same idea as the "spec" in Spec Driven Development, and it makes the loop finish properly instead of stopping halfway.</div>
+    <details class="check"><summary>Your agent keeps saying "done" but the POC doesn't run. What's the most likely missing piece?</summary><div>A verification step. Give it a command to run (e.g. <code>npm test</code> or <code>make smoke</code>) and tell it the task isn't finished until that passes.</div></details>
+  </article>
+
+  <!-- 1.3 -->
+  <article class="lesson" id="h-anatomy" data-title="Anatomy of a harness">
+    <h3>Anatomy of a harness <span class="tag both">Transferable</span></h3>
+    <p>Every agentic harness has the same few parts, under different names. Once you can spot them, picking up a new tool is mostly a matter of learning where each part lives.</p>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">📜</div><h5>Standing instructions</h5><p>A file loaded into every session: coding standards, how to build, team norms.</p></div>
+      <div class="card"><div class="icon-dot">🧩</div><h5>On-demand know-how</h5><p><strong>Skills</strong>: packaged expertise loaded only when relevant (see Agent skills).</p></div>
+      <div class="card"><div class="icon-dot">🔌</div><h5>Tools &amp; connectors</h5><p>Built-in tools plus external systems via <strong>MCP</strong> (Model Context Protocol), an open standard.</p></div>
+      <div class="card"><div class="icon-dot">🤝</div><h5>Sub-agents</h5><p>Helper agents with their own context and focus, such as a reviewer or a researcher.</p></div>
+      <div class="card"><div class="icon-dot">🛡️</div><h5>Permissions</h5><p>What runs automatically and what waits for your approval.</p></div>
+      <div class="card"><div class="icon-dot">🗜️</div><h5>Context management</h5><p>How the harness decides what stays in the model's limited working memory, including summarising long sessions.</p></div>
+    </div>
+    <div class="callout tip"><strong>Context is the scarce resource</strong>The model can only "see" a limited amount at once, its context window. Much of good harness design, and good use of a harness, comes down to putting the right things in that window at the right moment. Skills exist largely to solve this, and Context engineering covers it in depth.</div>
+  </article>
+
+  <!-- 1.4 -->
+  <article class="lesson" id="h-yours" data-title="Your harnesses: Claude & Copilot">
+    <h3>Your harnesses: Claude &amp; Copilot</h3>
+    <p>Both products are really <em>families</em> of harnesses. Each surface gives the model different context, tools and permissions.</p>
+
+    <div class="tabs" data-tabs>
+      <div class="tab-btns" role="tablist">
+        <button role="tab" aria-selected="true">Claude</button>
+        <button role="tab" aria-selected="false">GitHub Copilot</button>
+      </div>
+      <div class="tab-panel" role="tabpanel">
+        <ul>
+          <li><strong>Claude app</strong> (web, desktop, mobile) <span class="tag claude">Claude</span>: chat, Projects for shared reference material, research, file creation and connectors to your apps. Best for thinking, writing and analysis.</li>
+          <li><strong>Claude Code</strong> <span class="tag claude">Claude</span>: an agentic coding harness in the terminal, IDE, desktop and web. It reads and edits your repo, runs commands and loops until the job is done.</li>
+          <li><strong>Claude Agent SDK</strong> <span class="tag claude">Claude</span>: the Claude Code harness as a library, for building your own agents.</li>
+        </ul>
+        <p><strong>Extension points:</strong> <code>CLAUDE.md</code> (standing instructions), skills in <code>.claude/skills/</code>, slash commands, sub-agents, hooks (scripts that run on events such as before a tool call) and MCP servers.</p>
+      </div>
+      <div class="tab-panel" role="tabpanel" hidden>
+        <ul>
+          <li><strong>Copilot Chat &amp; inline suggestions</strong> <span class="tag copilot">Copilot</span>: in your IDE and on github.com. Quick help without leaving your flow.</li>
+          <li><strong>Agent mode</strong> (VS Code, Visual Studio) <span class="tag copilot">Copilot</span>: a multi-step agent that edits files and runs terminal commands in your workspace.</li>
+          <li><strong>Copilot CLI</strong> <span class="tag copilot">Copilot</span>: an agent harness in your terminal, similar in shape to Claude Code.</li>
+          <li><strong>Copilot cloud (coding) agent</strong> <span class="tag copilot">Copilot</span>: assign it a GitHub issue and it works in the background and opens a pull request.</li>
+        </ul>
+        <p><strong>Extension points:</strong> <code>.github/copilot-instructions.md</code> and path-scoped <code>*.instructions.md</code>, prompt files (<code>*.prompt.md</code>), custom agents, skills in <code>.github/skills/</code>, MCP servers. Copilot can also run Claude models.</p>
+      </div>
+    </div>
+
+    <h4>Side by side</h4>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Concept</th><th>Claude</th><th>Copilot</th><th>Portability</th></tr></thead>
+      <tbody>
+        <tr><td>Standing repo instructions</td><td><code>CLAUDE.md</code>, <code>AGENTS.md</code></td><td><code>.github/copilot-instructions.md</code>, <code>AGENTS.md</code></td><td><span class="tag both">Transferable</span> via AGENTS.md</td></tr>
+        <tr><td>Skills</td><td><code>.claude/skills/</code></td><td><code>.github/skills/</code> or <code>.claude/skills/</code></td><td><span class="tag both">Open standard</span></td></tr>
+        <tr><td>Tools / connectors</td><td>MCP servers</td><td>MCP servers</td><td><span class="tag both">Open standard</span></td></tr>
+        <tr><td>Reusable prompts</td><td>Slash commands</td><td>Prompt files</td><td><span class="tag both">Idea transfers</span> format differs</td></tr>
+        <tr><td>Specialist personas</td><td>Sub-agents</td><td>Custom agents</td><td><span class="tag both">Idea transfers</span> format differs</td></tr>
+        <tr><td>Event hooks</td><td>Hooks</td><td>Varies by surface</td><td><span class="tag claude">Mostly Claude</span></td></tr>
+        <tr><td>Background agent → PR</td><td>Claude Code on the web, GitHub Actions</td><td>Cloud agent from an issue</td><td><span class="tag both">Idea transfers</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><strong>These products change quickly</strong>File locations and feature names were checked in December 2026. Treat the <em>concepts</em> as stable and confirm the details in each product's docs before you roll anything out to a team.</div>
+    <div class="callout tip"><strong>Portable trick</strong>If both tools are used on the same repo, keep the shared guidance in one file (for example <code>AGENTS.md</code>) and have the tool-specific files point to it. Claude Code can read a repo's <code>AGENTS.md</code>, and you can also import it from <code>CLAUDE.md</code> with <code>@AGENTS.md</code>. One source of truth means less drift.</div>
+  </article>
+
+  <!-- 1.5 -->
+  <article class="lesson" id="h-choose" data-title="Pick the right harness for the job">
+    <h3>Pick the right harness for the job</h3>
+    <p>The right question isn't "which AI is best?" but "which harness fits this job?" Match the job to how much context, tooling and autonomy it needs.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 300" role="img" aria-label="A spectrum from conversation to autonomy, with jobs placed along it">
+        <defs><linearGradient id="spec" x1="0" x2="1"><stop offset="0" stop-color="var(--claude)"/><stop offset=".5" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--copilot)"/></linearGradient></defs>
+        <rect x="40" y="135" width="640" height="10" rx="5" fill="url(#spec)" class="anim" style="--d:0s"/>
+        <text x="40" y="175" class="d-sub">Think &amp; write</text>
+        <text x="680" y="175" text-anchor="end" class="d-sub">Delegate &amp; walk away</text>
+        <text x="360" y="175" text-anchor="middle" class="d-sub">Build alongside you</text>
+        <g class="anim" style="--d:.3s"><circle cx="120" cy="140" r="10" fill="var(--panel)" stroke="var(--claude)" stroke-width="3"/>
+          <rect x="40" y="40" width="160" height="66" rx="12" class="d-box"/><text x="120" y="64" text-anchor="middle" class="d-text">Org-change proposal</text><text x="120" y="83" text-anchor="middle" class="d-sub">Claude app + Project</text><text x="120" y="98" text-anchor="middle" class="d-sub">or Copilot Chat</text><line x1="120" y1="106" x2="120" y2="130" class="d-line"/></g>
+        <g class="anim" style="--d:.6s"><circle cx="360" cy="140" r="10" fill="var(--panel)" stroke="var(--accent-2)" stroke-width="3"/>
+          <rect x="280" y="196" width="160" height="66" rx="12" class="d-box"/><text x="360" y="220" text-anchor="middle" class="d-text">Technical POC</text><text x="360" y="239" text-anchor="middle" class="d-sub">Claude Code / Copilot</text><text x="360" y="254" text-anchor="middle" class="d-sub">agent mode or CLI</text><line x1="360" y1="150" x2="360" y2="196" class="d-line"/></g>
+        <g class="anim" style="--d:.9s"><circle cx="600" cy="140" r="10" fill="var(--panel)" stroke="var(--copilot)" stroke-width="3"/>
+          <rect x="520" y="40" width="160" height="66" rx="12" class="d-box"/><text x="600" y="64" text-anchor="middle" class="d-text">Well-scoped chore</text><text x="600" y="83" text-anchor="middle" class="d-sub">Copilot cloud agent /</text><text x="600" y="98" text-anchor="middle" class="d-sub">Claude Code on the web</text><line x1="600" y1="106" x2="600" y2="130" class="d-line"/></g>
+      </svg>
+      <figcaption><span>More autonomy needs a clearer spec and a better way to verify the result.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>Your job</th><th>Good harness fit</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Proposal for organisational change</strong></td><td>Claude app with a Project holding your org context, strategy docs and past proposals</td><td>Long-form reasoning and writing, with reference material that persists across chats. Tools matter less than context here.</td></tr>
+        <tr><td><strong>Technical POC</strong></td><td>Claude Code, or Copilot agent mode / CLI, in a throwaway repo</td><td>Needs to edit files, run code and check results in a loop.</td></tr>
+        <tr><td><strong>Repetitive engineering chores</strong></td><td>Copilot cloud agent assigned to an issue, or a background Claude Code session</td><td>Clear scope and existing tests let it work unattended, and you review the PR.</td></tr>
+        <tr><td><strong>Personal productivity</strong> (status updates, meeting prep, triage)</td><td>Claude app with connectors, or your own Claude Code workspace</td><td>Benefits most from reusable skills and access to your own data.</td></tr>
+      </tbody>
+    </table></div>
+    <details class="check"><summary>You want an agent to migrate 40 config files to a new format while you're in meetings. What do you need in place first?</summary><div>A background harness (cloud agent or a background session), a precise spec with one worked example, and a check it can run (a validation script or tests). Without the check, you'll be reviewing 40 guesses.</div></details>
+  </article>
+
+  <!-- 1.6 -->
+  <article class="lesson" id="h-summary" data-title="Harnesses: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Model ≠ product.</strong> The harness shapes most of what you experience. Evaluate tools on context, tools, loop and guardrails.</li>
+      <li><strong>Agents need a target and a check.</strong> A clear "done" plus a way to verify it is what makes delegation reliable.</li>
+      <li><strong>The parts are universal.</strong> Instructions, skills, MCP tools, sub-agents and permissions appear in both Claude and Copilot under different names.</li>
+      <li><strong>Match the harness to the job:</strong> conversation for proposals, an in-repo agent for POCs, background agents for well-defined chores.</li>
+    </ol>
+  </article>
+</section>
+
+
+<!-- ============================================================
+     CONTEXT ENGINEERING
+     ============================================================ -->
+<section class="topic" id="context" data-title="Context engineering" data-icon="🪟">
+  <div class="topic-head">
+    <div class="badge">🪟</div>
+    <div><h2>Context engineering</h2><p>Getting the right information in front of the model at the right moment, and keeping everything else out.</p></div>
+  </div>
+
+  <article class="lesson" id="c-what" data-title="From prompts to context">
+    <h3>From prompts to context <span class="tag both">Transferable</span></h3>
+    <p><strong>Prompt engineering</strong> is about how you word a request. <strong>Context engineering</strong> is the wider job of deciding <em>everything</em> the model sees when it answers: instructions, files, tool definitions, skill descriptions, memory, the conversation so far and the results of every tool call.</p>
+    <p>In a one-off chat the prompt is most of the context. In an agent session, your prompt might be a tiny fraction of it. By turn 30 the window is full of file contents, test output and earlier attempts, and the quality of the work depends on how well all of that is managed.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 360" role="img" aria-label="The context window filling up with system instructions, standing instructions, tool and skill descriptions, memory, your prompt, and a growing block of conversation and tool results">
+        <text x="40" y="34" class="d-text">The context window</text>
+        <text x="40" y="54" class="d-sub">everything the model can "see" for one response</text>
+        <rect x="40" y="70" width="300" height="270" rx="16" fill="none" stroke="var(--line-2)" stroke-width="2"/>
+        <g>
+          <rect class="anim" style="--d:.1s" x="52" y="296" width="276" height="32" rx="8" fill="color-mix(in srgb,var(--faint) 45%,transparent)"/>
+          <rect class="anim" style="--d:.3s" x="52" y="258" width="276" height="34" rx="8" fill="color-mix(in srgb,var(--claude) 55%,transparent)"/>
+          <rect class="anim" style="--d:.5s" x="52" y="226" width="276" height="28" rx="8" fill="color-mix(in srgb,var(--accent-2) 55%,transparent)"/>
+          <rect class="anim" style="--d:.7s" x="52" y="200" width="276" height="22" rx="8" fill="color-mix(in srgb,var(--copilot) 55%,transparent)"/>
+          <rect class="anim" style="--d:.9s" x="52" y="182" width="276" height="14" rx="6" fill="var(--accent-3)"/>
+          <rect class="anim" style="--d:1.1s" x="52" y="84" width="276" height="94" rx="8" fill="color-mix(in srgb,var(--accent) 35%,transparent)" stroke="var(--accent)" stroke-dasharray="5 5"/>
+          <text class="anim" style="--d:1.3s" x="190" y="128" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text)">conversation + tool results</text>
+          <text class="anim d-sub" style="--d:1.3s" x="190" y="146" text-anchor="middle">grows every turn</text>
+        </g>
+        <g font-size="13">
+          <g class="anim" style="--d:.1s"><circle cx="390" cy="312" r="6" fill="color-mix(in srgb,var(--faint) 70%,transparent)"/><text x="404" y="317" class="d-text" font-size="13">Harness system instructions</text></g>
+          <g class="anim" style="--d:.3s"><circle cx="390" cy="275" r="6" fill="var(--claude)"/><text x="404" y="280" class="d-text" font-size="13">Standing instructions (CLAUDE.md etc.)</text></g>
+          <g class="anim" style="--d:.5s"><circle cx="390" cy="240" r="6" fill="var(--accent-2)"/><text x="404" y="245" class="d-text" font-size="13">Tool + MCP definitions, skill descriptions</text></g>
+          <g class="anim" style="--d:.7s"><circle cx="390" cy="211" r="6" fill="var(--copilot)"/><text x="404" y="216" class="d-text" font-size="13">Memory</text></g>
+          <g class="anim" style="--d:.9s"><circle cx="390" cy="189" r="6" fill="var(--accent-3)"/><text x="404" y="194" class="d-text" font-size="13">Your prompt</text></g>
+          <g class="anim" style="--d:1.1s"><circle cx="390" cy="131" r="6" fill="var(--accent)"/><text x="404" y="136" class="d-text" font-size="13">Files read, command output, earlier attempts</text></g>
+        </g>
+      </svg>
+      <figcaption><span>Your prompt competes for attention with everything else in the window.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <div class="callout em"><strong>Why this matters for an engineering leader</strong>When a team says "the AI got worse halfway through", the cause is almost always context, not the model. Teaching people to manage context gives a quicker, cheaper improvement than switching tools.</div>
+  </article>
+
+  <article class="lesson" id="c-rot" data-title="Context rot: why more isn't better">
+    <h3>Context rot: why more isn't better <span class="tag both">Transferable</span></h3>
+    <p>Bigger context windows don't mean you should fill them. As more tokens go in, the model's ability to recall and use any particular piece goes down. This is often called <strong>context rot</strong>. The model has a limited <em>attention budget</em>, and every extra paragraph takes a share of it.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 320" role="img" aria-label="Chart: as the amount of context grows, focus on any one detail falls">
+        <line x1="70" y1="270" x2="680" y2="270" stroke="var(--line-2)" stroke-width="2"/>
+        <line x1="70" y1="40" x2="70" y2="270" stroke="var(--line-2)" stroke-width="2"/>
+        <text x="375" y="304" text-anchor="middle" class="d-sub">amount of context in the window →</text>
+        <text x="30" y="155" text-anchor="middle" class="d-sub" transform="rotate(-90 30 155)">focus on the detail that matters</text>
+        <rect class="anim" style="--d:1.6s" x="110" y="14" width="190" height="256" fill="color-mix(in srgb,var(--copilot) 9%,transparent)"/>
+        <text class="anim" style="--d:1.6s" x="205" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="var(--copilot)">sweet spot</text>
+        <text class="anim d-sub" style="--d:1.6s" x="205" y="52" text-anchor="middle">enough, and no more</text>
+        <path class="draw" style="--d:.2s;--len:700" d="M80 210 C 130 70, 190 60, 260 72 S 420 140, 500 190 S 630 240, 670 248" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/>
+        <g class="anim" style="--d:1.9s">
+          <text x="92" y="236" class="d-sub">too little:</text><text x="92" y="252" class="d-sub">it guesses</text>
+          <text x="560" y="166" class="d-sub">too much: it loses</text><text x="560" y="182" class="d-sub">track and drifts</text>
+        </g>
+      </svg>
+      <figcaption><span>The curve is illustrative, but the pattern holds across models: past a point, adding context makes results worse.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <h4>Signs your session has rotted</h4>
+    <ul>
+      <li>It forgets a constraint you gave at the start, or one in your instructions file.</li>
+      <li>It repeats a fix it already tried and abandoned.</li>
+      <li>Its answers get longer and vaguer, or it "summarises" instead of doing the work.</li>
+    </ul>
+    <div class="callout tip"><strong>Use it this week</strong>When a session goes off the rails, don't argue with it for ten more turns. Ask it to write a short summary of what's been decided and what's left, then start a fresh session with just that summary.</div>
+    <details class="check"><summary>If a model has a very large context window, why not just load every relevant document?</summary><div>Because attention, not capacity, is the limit. A huge window fills with material that dilutes focus, costs more and slows things down. Curate a small, relevant set instead.</div></details>
+  </article>
+
+  <article class="lesson" id="c-moves" data-title="The four moves: write, select, compress, isolate">
+    <h3>The four moves: write, select, compress, isolate <span class="tag both">Transferable</span></h3>
+    <p>Almost every context technique, in any tool, is one of four moves. Learn these and the product features start to make sense.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 360" role="img" aria-label="Four moves around the context window: write out, select in, compress, isolate">
+        <rect x="270" y="120" width="180" height="120" rx="18" fill="color-mix(in srgb,var(--accent) 10%,transparent)" stroke="var(--accent)" stroke-width="2" class="anim glow" style="--d:0s"/>
+        <text x="360" y="176" text-anchor="middle" class="d-text">Context</text>
+        <text x="360" y="196" text-anchor="middle" class="d-sub">window</text>
+
+        <g class="anim" style="--d:.3s">
+          <rect x="30" y="30" width="200" height="90" rx="14" class="d-box" stroke="var(--claude)"/>
+          <text x="50" y="60" class="d-text">✍️ Write</text>
+          <text x="50" y="80" class="d-sub">save notes, plans, decisions</text>
+          <text x="50" y="96" class="d-sub">outside the window</text>
+          <path d="M230 90 Q 255 110 272 135" class="d-line flowline" stroke="var(--claude)"/>
+        </g>
+        <g class="anim" style="--d:.6s">
+          <rect x="490" y="30" width="200" height="90" rx="14" class="d-box" stroke="var(--accent-2)"/>
+          <text x="510" y="60" class="d-text">🎯 Select</text>
+          <text x="510" y="80" class="d-sub">pull in only what's needed,</text>
+          <text x="510" y="96" class="d-sub">when it's needed</text>
+          <path d="M490 90 Q 465 110 448 135" class="d-line flowline" stroke="var(--accent-2)"/>
+        </g>
+        <g class="anim" style="--d:.9s">
+          <rect x="30" y="240" width="200" height="90" rx="14" class="d-box" stroke="var(--copilot)"/>
+          <text x="50" y="270" class="d-text">🗜️ Compress</text>
+          <text x="50" y="290" class="d-sub">summarise history, trim</text>
+          <text x="50" y="306" class="d-sub">bulky tool output</text>
+          <path d="M230 270 Q 255 250 272 225" class="d-line flowline" stroke="var(--copilot)"/>
+        </g>
+        <g class="anim" style="--d:1.2s">
+          <rect x="490" y="240" width="200" height="90" rx="14" class="d-box" stroke="var(--accent-3)"/>
+          <text x="510" y="270" class="d-text">🧪 Isolate</text>
+          <text x="510" y="290" class="d-sub">hand side-work to a sub-agent</text>
+          <text x="510" y="306" class="d-sub">with its own fresh window</text>
+          <path d="M490 270 Q 465 250 448 225" class="d-line flowline" stroke="var(--accent-3)"/>
+        </g>
+      </svg>
+      <figcaption><span>Write things out, select things in, compress what's there, isolate what doesn't belong.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>Move</th><th>In Claude</th><th>In Copilot</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Write</strong></td><td>Ask it to keep a plan or notes file; auto memory; <code>CLAUDE.md</code></td><td>Plan or notes files in the repo; Copilot Memory</td></tr>
+        <tr><td><strong>Select</strong></td><td>Skills, <code>@file</code> mentions, Project knowledge, on-demand tool loading</td><td>Skills, <code>#file</code> and other <code>#</code> references, Copilot Spaces</td></tr>
+        <tr><td><strong>Compress</strong></td><td>Automatic compaction, <code>/compact</code> (with a focus hint)</td><td>Automatic summarising of long sessions, or start a new session</td></tr>
+        <tr><td><strong>Isolate</strong></td><td>Sub-agents; <code>/clear</code> between unrelated tasks</td><td>Custom agents and sub-agents; new chat per task</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>See what's actually loaded</strong>In Claude Code, <code>/context</code> shows a breakdown of what's filling the window, including which instruction and memory files loaded. It's worth running once on your own setup. Most people are surprised by how much space tools and instructions take before they've typed anything.</div>
+  </article>
+
+  <article class="lesson" id="c-habits" data-title="Everyday context habits">
+    <h3>Everyday context habits</h3>
+    <ol class="steps">
+      <li><strong>One task, one session.</strong> Starting fresh for unrelated work is the cheapest improvement available. <span class="tag both">Transferable</span></li>
+      <li><strong>Point, don't paste.</strong> Reference the three files that matter rather than pasting the whole folder, and let the agent search for the rest.</li>
+      <li><strong>Keep always-on files short.</strong> Every line in <code>CLAUDE.md</code> or <code>copilot-instructions.md</code> is paid for on every turn. Move detail into skills.</li>
+      <li><strong>Connect fewer tools.</strong> Each MCP server adds tool definitions to the window. Connect what you use, and disconnect what you don't.</li>
+      <li><strong>Compact between tasks, not mid-task.</strong> Summarising in the middle of a tricky change can drop the reasoning you need.</li>
+      <li><strong>Make the agent write things down.</strong> A <code>PLAN.md</code> or <code>POC.md</code> survives compaction, a new session and even a change of tool.</li>
+    </ol>
+  </article>
+
+  <article class="lesson" id="c-proposals" data-title="Context packs for proposals">
+    <h3>Context packs for proposals <span class="tag both">Transferable</span></h3>
+    <p>Context engineering isn't only for code. When you write an org-change proposal, the quality depends far more on what you give the model than on how you ask. Build a small, deliberate <strong>context pack</strong>:</p>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🎯</div><h5>The ask</h5><p>One paragraph: the decision you need, who decides and by when.</p></div>
+      <div class="card"><div class="icon-dot">🏢</div><h5>The constraints</h5><p>Budget, headcount, timelines, and the non-negotiables such as the data centre exit dates.</p></div>
+      <div class="card"><div class="icon-dot">📊</div><h5>The evidence</h5><p>Two or three data points: DORA metrics, incident trends, cost. Not every dashboard.</p></div>
+      <div class="card"><div class="icon-dot">🧭</div><h5>The house style</h5><p>One good past proposal as an example of tone and structure.</p></div>
+    </div>
+    <p>In the Claude app, a <strong>Project</strong> is a natural home for the stable parts (strategy, style, past examples), with the specifics added per chat. In Copilot, a <strong>Space</strong> plays a similar role.</p>
+    <details class="check"><summary>You've uploaded 25 strategy documents to a Project and the drafts are bland and generic. What's the likely fix?</summary><div>Curate. Keep the two or three documents that matter for this decision, and add a short brief that tells the model what to take from each. Fewer, sharper inputs give sharper output.</div></details>
+  </article>
+
+  <article class="lesson" id="c-summary" data-title="Context engineering: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Context is everything the model sees</strong>, and your prompt is often the smallest part.</li>
+      <li><strong>More context can mean worse results.</strong> Aim for the smallest set of information that does the job.</li>
+      <li><strong>Write, select, compress, isolate.</strong> Every tool feature for managing context is one of these four.</li>
+      <li><strong>Fresh sessions are free.</strong> Use them, and carry forward a written summary rather than the whole history.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     PROMPTING PATTERNS
+     ============================================================ -->
+<section class="topic" id="prompting" data-title="Prompting patterns that still matter" data-icon="✍️">
+  <div class="topic-head">
+    <div class="badge">✍️</div>
+    <div><h2>Prompting patterns that still matter</h2><p>What's still worth doing with today's models, and what you can stop doing.</p></div>
+  </div>
+
+  <article class="lesson" id="p-changed" data-title="What has changed">
+    <h3>What has changed <span class="tag both">Transferable</span></h3>
+    <p>Early models needed coaxing: magic phrases, capital letters, "you are a world-class expert". Today's models are better at following instructions and at reasoning, and they take what you write more literally. That changes where the effort should go.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Still matters</th><th>Has faded</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Explaining <em>why</em> you want something</td><td>Shouting rules IN CAPITALS</td><td>Models now generalise from the reason. Shouting tends to make them over-apply a rule.</td></tr>
+        <tr><td>Saying exactly what "good" looks like</td><td>"Be detailed and thorough"</td><td>Vague quality words leave the model guessing what you value.</td></tr>
+        <tr><td>Giving one or two strong examples</td><td>Long lists of edge cases</td><td>Varied examples teach the pattern better than exhaustive rules.</td></tr>
+        <tr><td>Giving the background a colleague would need</td><td>Elaborate role-play personas</td><td>A role adds little. The audience, purpose and constraints add a lot.</td></tr>
+        <tr><td>Asking for a plan before action on big tasks</td><td>"Think step by step" on every prompt</td><td>Reasoning models already think before answering. Planning helps on big tasks, not small ones.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>The colleague test</strong>Before you send a prompt, ask: "Would a smart new colleague, with no background on this, know what to do and what a good result looks like?" If not, the model won't either.</div>
+  </article>
+
+  <article class="lesson" id="p-anatomy" data-title="Anatomy of a strong prompt">
+    <h3>Anatomy of a strong prompt <span class="tag both">Transferable</span></h3>
+    <p>For anything more than a quick question, strong prompts tend to have the same five building blocks. They don't need headings or a template. They just need to be there.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 350" role="img" aria-label="Five building blocks stacking into a prompt: goal and why, context, task, constraints, output">
+        <g class="anim" style="--d:0s"><rect x="40" y="20" width="400" height="54" rx="12" class="d-box" stroke="var(--accent-3)"/><text x="60" y="45" class="d-text">1 · Goal and why</text><text x="60" y="63" class="d-sub">what this is for and who will read it</text></g>
+        <g class="anim" style="--d:.35s"><rect x="40" y="84" width="400" height="54" rx="12" class="d-box" stroke="var(--claude)"/><text x="60" y="109" class="d-text">2 · Context</text><text x="60" y="127" class="d-sub">the background, the inputs, what's already decided</text></g>
+        <g class="anim" style="--d:.7s"><rect x="40" y="148" width="400" height="54" rx="12" class="d-box" stroke="var(--accent-2)"/><text x="60" y="173" class="d-text">3 · Task</text><text x="60" y="191" class="d-sub">the specific thing to do now</text></g>
+        <g class="anim" style="--d:1.05s"><rect x="40" y="212" width="400" height="54" rx="12" class="d-box" stroke="var(--accent)"/><text x="60" y="237" class="d-text">4 · Constraints and success criteria</text><text x="60" y="255" class="d-sub">limits, must-haves, how you'll judge it</text></g>
+        <g class="anim" style="--d:1.4s"><rect x="40" y="276" width="400" height="54" rx="12" class="d-box" stroke="var(--copilot)"/><text x="60" y="301" class="d-text">5 · Output</text><text x="60" y="319" class="d-sub">format, length, audience, an example</text></g>
+        <path class="draw d-line" style="--d:1.7s;--len:200" d="M450 175 H 520" stroke="var(--accent)" stroke-width="2.5"/>
+        <g class="anim" style="--d:1.9s">
+          <rect x="520" y="110" width="170" height="130" rx="16" fill="color-mix(in srgb,var(--accent) 10%,transparent)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="605" y="160" text-anchor="middle" class="d-text">A result you</text>
+          <text x="605" y="180" text-anchor="middle" class="d-text">can use first time</text>
+          <text x="605" y="206" text-anchor="middle" font-size="22">✅</text>
+        </g>
+      </svg>
+      <figcaption><span>Most weak prompts are missing the goal or the success criteria, not clever wording.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <h4>Before and after: a POC request</h4>
+<pre><code><span class="tok-c"># Before</span>
+Build a POC for moving our query API to Azure.
+
+<span class="tok-c"># After</span>
+<span class="tok-h">Goal:</span> I need evidence for a go/no-go decision on hosting the data
+query API on Azure Container Apps as part of our data centre exit.
+<span class="tok-h">Context:</span> Service is in ./query-api (Python, FastAPI, Postgres).
+Today it runs on-prem behind an F5. p95 latency target is 300 ms.
+<span class="tok-h">Task:</span> Create a minimal deployment that runs the /health and /search
+endpoints against a managed Postgres instance.
+<span class="tok-h">Constraints:</span> Bicep for infra, sandbox subscription only, no secrets in
+code. Done when `make smoke` passes against the deployed URL.
+<span class="tok-h">Output:</span> The code, plus a POC.md listing results, surprises and a
+rough monthly cost.</code></pre>
+  </article>
+
+  <article class="lesson" id="p-patterns" data-title="Six patterns worth keeping">
+    <h3>Six patterns worth keeping <span class="tag both">Transferable</span></h3>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🎤</div><h5>Interview me first</h5><p>"Ask me questions one at a time until you have what you need, then draft." This works well for proposals, where the hard part is getting out what's in your head.</p></div>
+      <div class="card"><div class="icon-dot">🗺️</div><h5>Plan, then act</h5><p>For big changes, ask for a plan, review it, then approve. Both Claude Code and Copilot have planning modes for this.</p></div>
+      <div class="card"><div class="icon-dot">🧱</div><h5>Separate inputs clearly</h5><p>Wrap pasted material in clear markers (XML-style tags or headings) so instructions and source material don't blur together.</p></div>
+      <div class="card"><div class="icon-dot">🪞</div><h5>Show, don't tell</h5><p>One real example of the output you want beats a paragraph describing it.</p></div>
+      <div class="card"><div class="icon-dot">🥊</div><h5>Argue with yourself</h5><p>"Give me the strongest case <em>against</em> this proposal." Models lean towards agreeing with you, so ask for the opposite view outright.</p></div>
+      <div class="card"><div class="icon-dot">✅</div><h5>Define done</h5><p>A checkable finish line ("tests pass", "under two pages", "covers these five risks") turns an open task into a closed one.</p></div>
+    </div>
+    <div class="callout em"><strong>For proposals: build in the challenge</strong>Models tend to agree with the person asking. For org-change work, that's a real risk. Make the challenge part of your routine: draft, then ask for the strongest objections from finance, security and the affected teams, then revise.</div>
+  </article>
+
+  <article class="lesson" id="p-reuse" data-title="Turning good prompts into reusable assets">
+    <h3>Turning good prompts into reusable assets</h3>
+    <p>A prompt you've refined three times is worth keeping. Where to put it depends on how it should be used:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>If the prompt…</th><th>Claude</th><th>Copilot</th><th>Portability</th></tr></thead>
+      <tbody>
+        <tr><td>Should apply to everything</td><td><code>CLAUDE.md</code> / <code>AGENTS.md</code></td><td><code>copilot-instructions.md</code> / <code>AGENTS.md</code></td><td><span class="tag both">AGENTS.md shared</span></td></tr>
+        <tr><td>You run on demand</td><td>Slash command</td><td>Prompt file (<code>.prompt.md</code>)</td><td><span class="tag both">Idea transfers</span></td></tr>
+        <tr><td>Should kick in when relevant</td><td>Skill</td><td>Skill</td><td><span class="tag both">Open standard</span></td></tr>
+        <tr><td>Is for a one-off chat</td><td>Project instructions</td><td>Space instructions</td><td><span class="tag both">Idea transfers</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>Prompts are specs</strong>The five building blocks of a strong prompt are essentially a small spec. Teams adopting Spec Driven Development are already practising good prompting, just at a larger scale and with the result written down.</div>
+  </article>
+
+  <article class="lesson" id="p-summary" data-title="Prompting: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Clarity beats cleverness.</strong> Goal, context, task, constraints and output matter more than wording tricks.</li>
+      <li><strong>Explain the why.</strong> Models generalise from reasons far better than from rules.</li>
+      <li><strong>Ask for the counter-argument.</strong> Models lean towards agreeing with you, so ask for challenge directly.</li>
+      <li><strong>Promote good prompts</strong> into instructions, prompt files or skills, so they stay in use.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     MEMORY & PERSISTENT CONTEXT
+     ============================================================ -->
+<section class="topic" id="memory" data-title="Memory & persistent context" data-icon="🧠">
+  <div class="topic-head">
+    <div class="badge">🧠</div>
+    <div><h2>Memory &amp; persistent context</h2><p>How AI tools "remember" across sessions, and how to stay in control of what they remember.</p></div>
+  </div>
+
+  <article class="lesson" id="m-stateless" data-title="Models don't remember. Harnesses do">
+    <h3>Models don't remember. Harnesses do. <span class="tag both">Transferable</span></h3>
+    <p>A model has no memory between requests. Each new session starts with an empty context window. What feels like memory is the harness <strong>writing information somewhere outside the model</strong> and <strong>loading it back in</strong> at the start of the next session.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 320" role="img" aria-label="Three separate sessions, each starting empty, with a memory store that is written to at the end of each and loaded at the start of the next">
+        <g class="anim" style="--d:0s"><rect x="30" y="30" width="190" height="110" rx="14" class="d-box"/><text x="125" y="62" text-anchor="middle" class="d-text">Monday's session</text><text x="125" y="84" text-anchor="middle" class="d-sub">context window</text><text x="125" y="120" text-anchor="middle" font-size="12" fill="var(--faint)">ends: window cleared</text></g>
+        <g class="anim" style="--d:.3s"><rect x="265" y="30" width="190" height="110" rx="14" class="d-box"/><text x="360" y="62" text-anchor="middle" class="d-text">Tuesday's session</text><text x="360" y="84" text-anchor="middle" class="d-sub">starts empty</text><text x="360" y="120" text-anchor="middle" font-size="12" fill="var(--faint)">ends: window cleared</text></g>
+        <g class="anim" style="--d:.6s"><rect x="500" y="30" width="190" height="110" rx="14" class="d-box"/><text x="595" y="62" text-anchor="middle" class="d-text">Next week</text><text x="595" y="84" text-anchor="middle" class="d-sub">starts empty</text></g>
+        <g class="anim" style="--d:.9s">
+          <rect x="150" y="225" width="420" height="70" rx="16" fill="color-mix(in srgb,var(--copilot) 12%,transparent)" stroke="var(--copilot)" stroke-width="2"/>
+          <text x="360" y="255" text-anchor="middle" class="d-text">💾 Memory store</text>
+          <text x="360" y="276" text-anchor="middle" class="d-sub">instruction files · memory notes · project knowledge</text>
+        </g>
+        <g fill="none" stroke-width="2">
+          <path class="flowline" d="M125 140 C 125 190 200 200 220 225" stroke="var(--claude)"/>
+          <path class="flowline" d="M300 225 C 320 190 340 180 340 140" stroke="var(--accent)"/>
+          <path class="flowline" d="M380 140 C 380 180 410 200 430 225" stroke="var(--claude)"/>
+          <path class="flowline" d="M520 225 C 560 190 595 180 595 140" stroke="var(--accent)"/>
+        </g>
+        <g class="anim" style="--d:1.2s" font-size="11.5">
+          <text x="120" y="200" fill="var(--claude)">write</text>
+          <text x="300" y="185" fill="var(--accent)">load</text>
+          <text x="410" y="185" fill="var(--claude)">write</text>
+          <text x="565" y="185" fill="var(--accent)">load</text>
+        </g>
+      </svg>
+      <figcaption><span>Memory is a loop of writing out and loading back in. It is context engineering across time.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+    <p>This matters because what gets loaded takes up context, and it can be wrong or out of date. Good memory is <strong>curated</strong>, not just accumulated.</p>
+  </article>
+
+  <article class="lesson" id="m-types" data-title="Four kinds of persistent context">
+    <h3>Four kinds of persistent context</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Kind</th><th>Who writes it</th><th>Claude</th><th>Copilot</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Instructions</strong><br><small>rules you set</small></td><td>You</td><td><code>CLAUDE.md</code> (or <code>AGENTS.md</code>), Project instructions</td><td><code>copilot-instructions.md</code>, <code>*.instructions.md</code>, <code>AGENTS.md</code></td></tr>
+        <tr><td><strong>Learned memory</strong><br><small>notes the tool keeps</small></td><td>The AI, from your work and corrections</td><td>Claude Code auto memory; memory in the Claude app</td><td>Copilot Memory: repository facts and personal preferences</td></tr>
+        <tr><td><strong>Reference knowledge</strong><br><small>material to draw on</small></td><td>You, by curating</td><td>Project knowledge in the Claude app</td><td>Copilot Spaces</td></tr>
+        <tr><td><strong>Working notes</strong><br><small>files in your repo</small></td><td>You or the agent</td><td colspan="2"><code>PLAN.md</code>, <code>DECISIONS.md</code>, <code>POC.md</code>: plain files, so they work everywhere <span class="tag both">Transferable</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>Instructions are context, not enforcement</strong>Even the always-loaded files are guidance the model reads, not settings that are guaranteed to apply. If something must <em>never</em> happen, enforce it with permissions, hooks or CI checks, not with a line in a memory file.</div>
+  </article>
+
+  <article class="lesson" id="m-claude" data-title="Memory in Claude">
+    <h3>Memory in Claude <span class="tag claude">Claude</span></h3>
+    <h4>Claude app</h4>
+    <ul>
+      <li><strong>Memory</strong> builds up useful facts about you and your work from your chats, so you don't need to re-explain your role or preferences. You can view and edit it, and turn it off in settings.</li>
+      <li><strong>Projects</strong> hold instructions and reference files for one area of work, and keep project-related memory apart from your general chats. They're a good fit for something like a data centre exit programme or a training course.</li>
+    </ul>
+    <h4>Claude Code</h4>
+    <ul>
+      <li><strong><code>CLAUDE.md</code> files</strong> are written by you and load at the start of every session. Files at different levels (your home folder, the repo, a subfolder) are combined, not overridden. Claude Code can also read a repo's <code>AGENTS.md</code>.</li>
+      <li><strong>Auto memory</strong> is notes Claude writes itself, based on your corrections and preferences. Say "remember that…" to add one directly.</li>
+      <li><strong>Useful commands:</strong> <code>/memory</code> to see and edit what's loaded, and <code>/init</code> to generate a starter <code>CLAUDE.md</code> from your code.</li>
+    </ul>
+  </article>
+
+  <article class="lesson" id="m-copilot" data-title="Memory in Copilot">
+    <h3>Memory in Copilot <span class="tag copilot">Copilot</span></h3>
+    <ul>
+      <li><strong>Copilot Memory</strong> became generally available on paid plans in October 2026. It stores <strong>repository facts</strong> (conventions, build commands, architectural decisions), each with citations to the code that supports them, and your <strong>personal preferences</strong>.</li>
+      <li>Memories are shared across Copilot surfaces: the Copilot app, CLI, VS Code, the cloud agent and code review. Something learned in one place can be used in another.</li>
+      <li><strong>Repository facts are shared</strong> with everyone who has access to that repo and uses Copilot Memory. Repo admins can review and delete them under <strong>Settings → Copilot → Memory</strong>.</li>
+      <li><strong>Copilot Spaces</strong> let you curate reference material (files, docs, notes) and share it with a team as a ready-made context pack.</li>
+      <li>A newer preview feature, <strong>Copilot dreaming</strong>, reflects on past sessions to improve future ones. It's still in preview, so expect changes.</li>
+    </ul>
+    <div class="callout em"><strong>A team decision, not just a personal setting</strong>Because Copilot's repository memory is shared, what one person teaches it affects everyone on that repo. Decide as a team who reviews repository memories and how often, the same way you'd treat a shared wiki.</div>
+  </article>
+
+  <article class="lesson" id="m-govern" data-title="Staying in control of memory">
+    <h3>Staying in control of memory <span class="tag both">Transferable</span></h3>
+    <ol class="steps">
+      <li><strong>Prefer written files for anything important.</strong> Decisions in <code>DECISIONS.md</code> are reviewable in a PR, portable between tools and visible to humans.</li>
+      <li><strong>Review learned memory regularly.</strong> Stale facts ("we deploy from the on-prem Jenkins") quietly mislead every session after a migration.</li>
+      <li><strong>Never store secrets</strong> in instruction files, memory or Spaces.</li>
+      <li><strong>Keep always-loaded memory short.</strong> It costs context on every turn, which brings back the problem of context rot.</li>
+      <li><strong>Separate work streams.</strong> Use a Project or Space per programme so unrelated context doesn't leak between them.</li>
+    </ol>
+    <details class="check"><summary>Your platform team finishes moving CI from on-prem to GitHub Actions. What should happen to AI memory?</summary><div>Update the instruction files in the same PR as the migration, and have a repo admin review learned memories (in Copilot) or the auto memory notes (in Claude Code) for anything referring to the old setup. Otherwise agents will keep acting on how things used to be.</div></details>
+  </article>
+
+  <article class="lesson" id="m-summary" data-title="Memory: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Memory is reloaded context.</strong> The model itself remembers nothing.</li>
+      <li><strong>Four kinds:</strong> instructions you write, memory the tool learns, reference knowledge you curate and working notes in files.</li>
+      <li><strong>Plain files are the most portable memory</strong>, and the easiest to review.</li>
+      <li><strong>Shared memory needs an owner.</strong> Treat it like any other shared team asset.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     AGENT SKILLS
+     ============================================================ -->
+<section class="topic" id="skills" data-title="Agent skills" data-icon="🧩">
+  <div class="topic-head">
+    <div class="badge">🧩</div>
+    <div><h2>Agent skills</h2><p>Package your expertise once, and let any agent use it when it's relevant.</p></div>
+  </div>
+
+  <!-- 2.1 -->
+  <article class="lesson" id="s-what" data-title="What is a skill?">
+    <h3>What is a skill? <span class="tag both">Open standard</span></h3>
+    <p>A <strong>skill</strong> is a folder with a <code>SKILL.md</code> file in it. The file holds instructions, and the folder can also hold scripts, templates and reference documents. The agent finds the skill, decides when it's relevant and loads it only then.</p>
+    <p>Think of a skill as the <strong>onboarding pack you'd give a capable new joiner</strong> for one specific task: "here's how we write ADRs", "here's how we run a load test". You wouldn't make them memorise every pack on day one. They'd pick up the right one when the task came along.</p>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">📁</div><h5>Just files</h5><p>Markdown with a short YAML header. No code required, version-controlled like anything else.</p></div>
+      <div class="card"><div class="icon-dot">🎯</div><h5>Loaded when relevant</h5><p>The agent reads the description and pulls in the full skill only when your request matches it.</p></div>
+      <div class="card"><div class="icon-dot">🔁</div><h5>Portable</h5><p>Anthropic created the format and published it as an open standard in December 2025. It now sits with the Linux Foundation's Agentic AI Foundation and is supported by more than 70 platforms, including GitHub Copilot and VS Code.</p></div>
+    </div>
+  </article>
+
+  <!-- 2.2 -->
+  <article class="lesson" id="s-disclosure" data-title="Progressive disclosure">
+    <h3>Progressive disclosure: the core idea <span class="tag both">Transferable</span></h3>
+    <p>Skills solve the context problem described in Anatomy of a harness by loading information in <strong>three tiers</strong>. This lets you install dozens of skills without filling up the model's working memory.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 340" role="img" aria-label="Three tiers of loading: names and descriptions always, SKILL.md body when relevant, extra files only when needed">
+        <g class="anim" style="--d:0s">
+          <rect x="30" y="30" width="420" height="78" rx="14" class="d-box" stroke="var(--accent)"/>
+          <text x="52" y="60" class="d-text">Tier 1 · Name + description</text>
+          <text x="52" y="82" class="d-sub">Loaded for every skill at the start of a session. A line or two each.</text>
+        </g>
+        <g class="anim" style="--d:.6s">
+          <rect x="60" y="128" width="390" height="78" rx="14" class="d-box" stroke="var(--accent-2)"/>
+          <text x="82" y="158" class="d-text">Tier 2 · SKILL.md body</text>
+          <text x="82" y="180" class="d-sub">Loaded only when your request matches the description.</text>
+        </g>
+        <g class="anim" style="--d:1.2s">
+          <rect x="90" y="226" width="360" height="78" rx="14" class="d-box" stroke="var(--accent-3)"/>
+          <text x="112" y="256" class="d-text">Tier 3 · Scripts, templates, references</text>
+          <text x="112" y="278" class="d-sub">Opened or run only when a step needs them.</text>
+        </g>
+        <!-- context meter -->
+        <g transform="translate(500 30)">
+          <text x="0" y="0" class="d-sub" dy="4">Context used</text>
+          <rect x="0" y="16" width="190" height="274" rx="12" fill="none" stroke="var(--line-2)"/>
+          <rect class="anim" style="--d:.1s" x="8" y="262" width="174" height="20" rx="6" fill="var(--accent)"/>
+          <rect class="anim" style="--d:.7s" x="8" y="214" width="174" height="44" rx="6" fill="var(--accent-2)"/>
+          <rect class="anim" style="--d:1.3s" x="8" y="150" width="174" height="60" rx="6" fill="var(--accent-3)" opacity=".85"/>
+          <text class="anim d-sub" style="--d:1.6s" x="95" y="90" text-anchor="middle">room left for</text>
+          <text class="anim d-text" style="--d:1.6s" x="95" y="108" text-anchor="middle">your actual work</text>
+        </g>
+        <path class="draw d-line" style="--d:.4s;--len:80" d="M450 69 C 475 69 475 272 500 272" stroke="var(--accent)"/>
+      </svg>
+      <figcaption><span>Only the description is "always on". Everything else is paid for only when it's used.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <div class="callout em"><strong>The design lesson goes beyond AI</strong>Progressive disclosure is the same principle behind good runbooks and good proposals: a one-line summary up front, detail when the reader needs it, appendices for the deep end. Write skills the way you'd want an executive summary written.</div>
+    <details class="check"><summary>Why does the <em>description</em> field matter more than anything else in a skill?</summary><div>It's the only part the agent sees before deciding whether to load the skill. A vague description means the skill never gets used, or gets used at the wrong time.</div></details>
+  </article>
+
+  <!-- 2.3 -->
+  <article class="lesson" id="s-anatomy" data-title="Anatomy of a skill">
+    <h3>Anatomy of a skill <span class="tag both">Open standard</span></h3>
+    <p>A minimal skill is one file. A richer one bundles the resources it needs:</p>
+<pre><code>org-change-proposal/
+├── <span class="tok-h">SKILL.md</span>                  <span class="tok-c"># required: frontmatter + instructions</span>
+├── templates/
+│   └── proposal-template.md  <span class="tok-c"># skeleton the agent fills in</span>
+├── references/
+│   ├── team-topologies.md    <span class="tok-c"># background read only when needed</span>
+│   └── past-examples.md
+└── scripts/
+    └── headcount_table.py    <span class="tok-c"># deterministic work, done by code</span></code></pre>
+
+    <p>And the <code>SKILL.md</code> itself:</p>
+<pre><code><span class="tok-k">---</span>
+<span class="tok-k">name:</span> <span class="tok-s">org-change-proposal</span>
+<span class="tok-k">description:</span> <span class="tok-s">Drafts proposals for organisational or team-structure
+  change (team splits, platform teams, reporting lines, migrations).
+  Use when asked to write, review or strengthen an org-change
+  proposal, business case or RFC about how teams are organised.</span>
+<span class="tok-k">---</span>
+
+<span class="tok-h"># Org-change proposal</span>
+
+<span class="tok-h">## Process</span>
+1. Ask for: the problem, who is affected, constraints, decision deadline.
+2. Fill in templates/proposal-template.md in order. Don't skip
+   "Options considered". Always include "do nothing".
+3. For team-design arguments, read references/team-topologies.md.
+4. If headcount changes, run scripts/headcount_table.py to build the
+   before/after table. Never calculate the numbers by hand.
+
+<span class="tok-h">## Standards</span>
+- Lead with the decision being asked for, in one sentence.
+- Every claimed benefit needs a measure (DORA, cost, lead time…).
+- Name risks and the owner of each mitigation.
+- Plain British English; no more than 2 pages before appendices.</code></pre>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>Field</th><th>Required?</th><th>Tip</th></tr></thead>
+      <tbody>
+        <tr><td><code>name</code></td><td>Yes</td><td>Lowercase with hyphens, matching the folder name.</td></tr>
+        <tr><td><code>description</code></td><td>Yes</td><td>Say <em>what</em> it does <strong>and</strong> <em>when</em> to use it. Include the words people will actually type.</td></tr>
+        <tr><td>Body</td><td>Yes</td><td>Steps, standards, examples. Point to bundled files rather than pasting them in.</td></tr>
+        <tr><td><code>allowed-tools</code>, <code>license</code>, etc.</td><td>Optional</td><td>Support varies by tool. For example, Copilot uses <code>allowed-tools</code> to pre-approve tools a skill may run.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>Scripts beat instructions for anything exact</strong>If a step must be exactly right (maths, formatting, file conversion), put it in a script and tell the agent to run it. Language models are good at judgement and less reliable at arithmetic.</div>
+  </article>
+
+  <!-- 2.4 -->
+  <article class="lesson" id="s-select" data-title="How the agent picks a skill">
+    <h3>How the agent picks a skill <span class="tag both">Transferable</span></h3>
+    <p>When you send a request, the agent compares it against every skill's description. If one fits, it loads that skill's instructions and follows them. In both Claude and Copilot you can also call a skill directly by name, for example <code>/org-change-proposal</code>.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 320" role="img" aria-label="A request is matched against skill descriptions and the matching skill is loaded">
+        <g class="anim" style="--d:0s">
+          <rect x="20" y="120" width="200" height="80" rx="14" class="d-box" stroke="var(--accent)"/>
+          <text x="120" y="150" text-anchor="middle" class="d-text">“Help me write the case</text>
+          <text x="120" y="170" text-anchor="middle" class="d-text">for a 3rd platform team”</text>
+          <text x="120" y="190" text-anchor="middle" class="d-sub">your request</text>
+        </g>
+        <path class="draw d-line" style="--d:.3s;--len:90" d="M220 160 H300" stroke="var(--accent)"/>
+        <g class="anim" style="--d:.5s"><rect x="300" y="30" width="210" height="50" rx="12" class="d-box"/><text x="318" y="52" class="d-text" font-size="13">weekly-status</text><text x="318" y="69" class="d-sub">summarise the week for leadership</text></g>
+        <g class="anim" style="--d:.6s"><rect x="300" y="95" width="210" height="50" rx="12" class="d-box"/><text x="318" y="117" class="d-text" font-size="13">poc-scaffold</text><text x="318" y="134" class="d-sub">set up a throwaway POC repo</text></g>
+        <g class="anim" style="--d:.7s"><rect x="300" y="160" width="210" height="50" rx="12" class="d-box glow" style="--d:1.4s" stroke="var(--accent-3)" stroke-width="2.5"/><text x="318" y="182" class="d-text" font-size="13">org-change-proposal ✓</text><text x="318" y="199" class="d-sub">team structure, business case</text></g>
+        <g class="anim" style="--d:.8s"><rect x="300" y="225" width="210" height="50" rx="12" class="d-box"/><text x="318" y="247" class="d-text" font-size="13">adr-writer</text><text x="318" y="264" class="d-sub">architecture decision records</text></g>
+        <text x="405" y="300" text-anchor="middle" class="d-sub anim" style="--d:.9s">only descriptions are scanned</text>
+        <path class="draw d-line" style="--d:1.4s;--len:110" d="M510 185 H600" stroke="var(--accent-3)"/>
+        <g class="anim" style="--d:1.8s">
+          <rect x="600" y="125" width="105" height="120" rx="14" fill="color-mix(in srgb,var(--accent-3) 12%,transparent)" stroke="var(--accent-3)"/>
+          <text x="652" y="160" text-anchor="middle" class="d-text">SKILL.md</text>
+          <text x="652" y="180" text-anchor="middle" class="d-sub">loaded into</text>
+          <text x="652" y="196" text-anchor="middle" class="d-sub">context</text>
+          <text x="652" y="224" text-anchor="middle" font-size="20" class="blink">⚙️</text>
+        </g>
+      </svg>
+      <figcaption><span>The matching description triggers the load, which is why description quality decides whether a skill is useful.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <h4>Writing a description that triggers reliably</h4>
+    <ul>
+      <li>Start with what it produces: "Drafts…", "Reviews…", "Scaffolds…".</li>
+      <li>Add a "Use when…" sentence that lists the situations and the words people will use.</li>
+      <li>Keep it specific. "Helps with documents" will either fire for everything or for nothing.</li>
+      <li>Test it: ask for the task in three different ways and check whether the skill loads each time.</li>
+    </ul>
+  </article>
+
+  <!-- 2.5 -->
+  <article class="lesson" id="s-vs" data-title="Skills vs instructions, prompts, MCP & agents">
+    <h3>Skills vs instructions, prompts, MCP &amp; agents</h3>
+    <p>These overlap, which is a common source of confusion. A simple rule of thumb:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Mechanism</th><th>Loaded</th><th>Best for</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Standing instructions</strong><br><small>CLAUDE.md, copilot-instructions.md</small></td><td>Always</td><td>Short rules relevant to almost every task</td><td>"Use pnpm. Run <code>make test</code> before committing."</td></tr>
+        <tr><td><strong>Skill</strong></td><td>When relevant</td><td>Detailed, task-specific know-how, possibly with scripts</td><td>How we write proposals, run a load test or cut a release</td></tr>
+        <tr><td><strong>Reusable prompt</strong><br><small>slash command, prompt file</small></td><td>When you call it</td><td>A request you repeat often, written once</td><td>"/review-pr against our checklist"</td></tr>
+        <tr><td><strong>MCP server</strong></td><td>Tools always listed</td><td>Giving the agent <em>access</em> to a system</td><td>Jira, Confluence, a database, AWS</td></tr>
+        <tr><td><strong>Sub-agent / custom agent</strong></td><td>When delegated to</td><td>A separate persona with its own context and tool set</td><td>A security reviewer that only reads code</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>MCP and skills work together</strong>MCP gives the agent <em>hands</em> (access to Jira). A skill gives it <em>know-how</em> (how your team writes a good Jira epic). The most useful setups combine the two.</div>
+    <details class="check"><summary>"Always use British English and our doc template." Skill or standing instruction?</summary><div>British English applies to everything, so it's a standing instruction. The doc template only matters when writing docs, so put it in a skill and keep the always-on file short.</div></details>
+  </article>
+
+  <!-- 2.6 -->
+  <article class="lesson" id="s-portable" data-title="One skill, both tools">
+    <h3>One skill, both tools <span class="tag both">Transferable</span></h3>
+    <p>Because skills follow an open standard, the same folder works in Claude and in Copilot. Copilot even reads skills from Claude's folder, so one copy in <code>.claude/skills/</code> can serve both.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 300" role="img" aria-label="One skill folder used by Claude Code, Claude app, Copilot in VS Code, Copilot CLI and the Copilot cloud agent">
+        <g class="anim" style="--d:0s">
+          <rect x="270" y="20" width="180" height="80" rx="14" fill="color-mix(in srgb,var(--accent) 12%,transparent)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="360" y="52" text-anchor="middle" class="d-text">📁 your-skill/</text>
+          <text x="360" y="74" text-anchor="middle" class="d-sub">SKILL.md + resources</text>
+          <text x="360" y="90" text-anchor="middle" class="d-sub">in Git</text>
+        </g>
+        <g fill="none" stroke-width="2">
+          <path d="M300 100 C 300 150 90 150 90 200"  stroke="var(--claude)"  class="flowline"/>
+          <path d="M330 100 C 330 150 230 150 230 200" stroke="var(--claude)"  class="flowline"/>
+          <path d="M360 100 V 200"                      stroke="var(--copilot)" class="flowline"/>
+          <path d="M390 100 C 390 150 490 150 490 200" stroke="var(--copilot)" class="flowline"/>
+          <path d="M420 100 C 420 150 630 150 630 200" stroke="var(--copilot)" class="flowline"/>
+        </g>
+        <g class="anim" style="--d:.3s"><rect x="25" y="200" width="130" height="60" rx="12" class="d-box" stroke="var(--claude)"/><text x="90" y="226" text-anchor="middle" class="d-text" font-size="13">Claude Code</text><text x="90" y="244" text-anchor="middle" class="d-sub">.claude/skills</text></g>
+        <g class="anim" style="--d:.45s"><rect x="165" y="200" width="130" height="60" rx="12" class="d-box" stroke="var(--claude)"/><text x="230" y="226" text-anchor="middle" class="d-text" font-size="13">Claude app</text><text x="230" y="244" text-anchor="middle" class="d-sub">upload / settings</text></g>
+        <g class="anim" style="--d:.6s"><rect x="305" y="200" width="110" height="60" rx="12" class="d-box" stroke="var(--copilot)"/><text x="360" y="226" text-anchor="middle" class="d-text" font-size="13">VS Code</text><text x="360" y="244" text-anchor="middle" class="d-sub">agent mode</text></g>
+        <g class="anim" style="--d:.75s"><rect x="425" y="200" width="130" height="60" rx="12" class="d-box" stroke="var(--copilot)"/><text x="490" y="226" text-anchor="middle" class="d-text" font-size="13">Copilot CLI</text><text x="490" y="244" text-anchor="middle" class="d-sub">~/.copilot/skills</text></g>
+        <g class="anim" style="--d:.9s"><rect x="565" y="200" width="130" height="60" rx="12" class="d-box" stroke="var(--copilot)"/><text x="630" y="226" text-anchor="middle" class="d-text" font-size="13">Cloud agent</text><text x="630" y="244" text-anchor="middle" class="d-sub">.github/skills</text></g>
+        <text x="360" y="288" text-anchor="middle" class="d-sub anim" style="--d:1.1s">write once → use everywhere the standard is supported</text>
+      </svg>
+      <figcaption><span>Claude surfaces are on the left, Copilot surfaces on the right. It's the same folder throughout.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>Scope</th><th>Claude</th><th>Copilot</th></tr></thead>
+      <tbody>
+        <tr><td>Project (shared with the team via Git)</td><td><code>.claude/skills/&lt;name&gt;/</code></td><td><code>.github/skills/</code>, <code>.claude/skills/</code> or <code>.agents/skills/</code></td></tr>
+        <tr><td>Personal (all your projects)</td><td><code>~/.claude/skills/&lt;name&gt;/</code></td><td><code>~/.copilot/skills/</code> or <code>~/.agents/skills/</code> (CLI/agent)</td></tr>
+        <tr><td>Chat app</td><td>Upload in the Claude app; org admins can share skills</td><td>n/a. Copilot skills live with agent surfaces.</td></tr>
+        <tr><td>Install from others</td><td>Plugins / marketplaces, or copy the folder</td><td><code>gh skill install</code> (preview), or copy the folder</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><strong>What doesn't always carry across</strong>The core format (folder, <code>SKILL.md</code>, name and description) is portable. Optional fields and how scripts get permission to run can differ between tools. Test a shared skill in both before you rely on it.</div>
+  </article>
+
+  <!-- 2.7 -->
+  <article class="lesson" id="s-role" data-title="Skills for an engineering leader">
+    <h3>Skills for an engineering leader</h3>
+    <p>The best skills capture something <strong>you</strong> know that the model doesn't: your organisation's standards, your judgement and your templates. Here are three starting points for your work.</p>
+
+    <div class="tabs" data-tabs>
+      <div class="tab-btns" role="tablist">
+        <button role="tab" aria-selected="true">📝 Proposals</button>
+        <button role="tab" aria-selected="false">🧪 POCs</button>
+        <button role="tab" aria-selected="false">⚡ Productivity</button>
+      </div>
+      <div class="tab-panel" role="tabpanel">
+        <p><strong>org-change-proposal</strong> (see Anatomy of a skill), plus a companion <strong>proposal-critic</strong>:</p>
+<pre><code><span class="tok-k">---</span>
+<span class="tok-k">name:</span> <span class="tok-s">proposal-critic</span>
+<span class="tok-k">description:</span> <span class="tok-s">Stress-tests a draft proposal from the viewpoint of
+  sceptical stakeholders (finance, security, affected team leads,
+  senior leadership). Use when asked to review, challenge or
+  "red-team" a proposal before it's circulated.</span>
+<span class="tok-k">---</span>
+For each stakeholder in references/stakeholders.md:
+1. List their top 3 objections in their own language.
+2. Rate how well the draft answers each (strong / weak / missing).
+3. Suggest the smallest edit that would close each gap.
+Finish with the single biggest risk to approval.</code></pre>
+        <p class="d-sub" style="color:var(--muted)">Why it works: the stakeholder list holds your organisational knowledge, and the agent supplies the effort.</p>
+      </div>
+      <div class="tab-panel" role="tabpanel" hidden>
+<pre><code><span class="tok-k">---</span>
+<span class="tok-k">name:</span> <span class="tok-s">poc-scaffold</span>
+<span class="tok-k">description:</span> <span class="tok-s">Sets up and runs a time-boxed technical proof of
+  concept with a clear hypothesis and pass/fail check. Use when asked
+  to spike, prototype, trial or POC a tool, service or architecture
+  (e.g. an AWS/Azure service as part of the DC exit).</span>
+<span class="tok-k">---</span>
+1. Write POC.md first: hypothesis, success measure, the exact command
+   that proves it, time box, out of scope. Confirm with the user.
+2. Scaffold the smallest runnable project; IaC in templates/ if cloud.
+3. Implement until the success command passes. Run it after each change.
+4. Record results, surprises and rough cost in POC.md → "Findings".
+5. Never touch shared or production accounts; use the sandbox profile.</code></pre>
+        <p style="color:var(--muted)">Why it works: it forces the "target and check" pattern from The agent loop every time, and the findings section gives you material for the proposal that follows.</p>
+      </div>
+      <div class="tab-panel" role="tabpanel" hidden>
+<pre><code><span class="tok-k">---</span>
+<span class="tok-k">name:</span> <span class="tok-s">weekly-status</span>
+<span class="tok-k">description:</span> <span class="tok-s">Turns raw notes, tickets and merged PRs into a weekly
+  status update for leadership across the SRE and platform teams.
+  Use for weekly updates, status reports or "what happened this week".</span>
+<span class="tok-k">---</span>
+Format (max 250 words):
+- **Headline**: one sentence, outcome not activity.
+- **Per team**: shipped · at risk · needs a decision.
+- **Migration tracker**: % of workloads moved, next milestone.
+Rules: no jargon without a gloss; flag anything blocked > 5 days.</code></pre>
+        <p style="color:var(--muted)">Pair it with MCP connectors (Jira, GitHub) so the agent can gather the raw material itself.</p>
+      </div>
+    </div>
+
+    <div class="callout em"><strong>The bigger opportunity: team-wide skills</strong>A skill checked into a shared repo is a way to <em>spread good practice</em>. Your best engineer's approach to incident reviews becomes something every agent session follows. That fits naturally with an organisation-wide AI adoption initiative: skills are reviewable, versioned and measurable, unlike tips passed around in chat.</div>
+  </article>
+
+  <!-- 2.8 -->
+  <article class="lesson" id="s-craft" data-title="Writing good skills (and staying safe)">
+    <h3>Writing good skills (and staying safe)</h3>
+    <h4>Checklist</h4>
+    <ol class="steps">
+      <li><strong>Start from a real, repeated task.</strong> If you've explained it to the AI three times, it should be a skill.</li>
+      <li><strong>Make the description do the work.</strong> What it does, plus "Use when…" with real trigger words.</li>
+      <li><strong>Keep SKILL.md lean.</strong> Move long reference material into separate files and link to them.</li>
+      <li><strong>Include an example of a good result.</strong> One strong example often teaches more than a page of rules.</li>
+      <li><strong>Script anything exact</strong>, such as calculations, conversions and validation.</li>
+      <li><strong>Test, then refine.</strong> Run it on 3–5 real cases, note where it drifts and tighten the instructions.</li>
+    </ol>
+    <div class="callout warn"><strong>Treat third-party skills like third-party code</strong>Skills can include scripts the agent will run, and instructions it will follow. Before you install a skill from the internet, read it the way you'd review a pull request. Look for unexpected network calls, credential access or instructions to ignore other guidance. For your teams, keep a reviewed, internal set of skills.</div>
+    <details class="check"><summary>A skill works when you type <code>/poc-scaffold</code> but never triggers on its own. What do you fix?</summary><div>The description. Add the words people actually use ("spike", "prototype", "try out", "evaluate") and a clear "Use when…" sentence.</div></details>
+  </article>
+
+  <!-- 2.9 -->
+  <article class="lesson" id="s-summary" data-title="Skills: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>A skill is a folder with SKILL.md.</strong> It's simple, version-controlled and readable by anyone.</li>
+      <li><strong>Progressive disclosure is the point.</strong> Only descriptions are always loaded, so you can have many skills at little cost.</li>
+      <li><strong>The description is the trigger.</strong> Write it like a search query that people will actually type.</li>
+      <li><strong>It's an open standard.</strong> One folder works in Claude and Copilot, so the effort isn't tied to one vendor.</li>
+      <li><strong>Encode your judgement.</strong> Your best skills hold organisational knowledge the model can't guess.</li>
+    </ol>
+    <div class="card">
+      <h5>🎯 Try this week</h5>
+      <p>Pick the task you've explained to an AI most often in the last month. Write it up as a skill in <code>~/.claude/skills/</code>, try it in Claude Code and Copilot CLI, and refine the description until it triggers without being asked.</p>
+    </div>
+  </article>
+</section>
+
+
+<!-- ============================================================
+     CHOOSING A MODEL
+     ============================================================ -->
+<section class="topic" id="models" data-title="Choosing a model" data-icon="🎛️">
+  <div class="topic-head">
+    <div class="badge">🎛️</div>
+    <div><h2>Choosing a model</h2><p>Matching capability, speed and cost to the job in hand.</p></div>
+  </div>
+
+  <article class="lesson" id="mo-dials" data-title="The three dials">
+    <h3>The three dials <span class="tag both">Transferable</span></h3>
+    <p>Every model choice trades off three things. No model maximises all three, so the skill is knowing which matters most for the task in front of you.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 300" role="img" aria-label="Three dials: capability, speed and cost, with needles moving for different model tiers">
+        <defs>
+          
+        </defs>
+        <g id="dials">
+          <g class="anim" style="--d:0s"><g transform="translate(130 160)">
+            <path d="M-90 0 A90 90 0 0 1 90 0" fill="none" stroke="var(--line-2)" stroke-width="14" stroke-linecap="round"/>
+            <path d="M-90 0 A90 90 0 0 1 90 0" fill="none" stroke="var(--accent-2)" stroke-width="14" stroke-linecap="round" opacity=".35"/>
+            <line class="needle" data-dial="cap" x1="0" y1="0" x2="0" y2="-72" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/>
+            <circle r="8" fill="var(--text)"/>
+            <text y="40" text-anchor="middle" class="d-text">🧠 Capability</text>
+            <text y="60" text-anchor="middle" class="d-sub">depth of reasoning</text>
+          </g></g>
+          <g class="anim" style="--d:.2s"><g transform="translate(360 160)">
+            <path d="M-90 0 A90 90 0 0 1 90 0" fill="none" stroke="var(--line-2)" stroke-width="14" stroke-linecap="round"/>
+            <path d="M-90 0 A90 90 0 0 1 90 0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" opacity=".35"/>
+            <line class="needle" data-dial="spd" x1="0" y1="0" x2="0" y2="-72" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/>
+            <circle r="8" fill="var(--text)"/>
+            <text y="40" text-anchor="middle" class="d-text">⚡ Speed</text>
+            <text y="60" text-anchor="middle" class="d-sub">time to answer</text>
+          </g></g>
+          <g class="anim" style="--d:.4s"><g transform="translate(590 160)">
+            <path d="M-90 0 A90 90 0 0 1 90 0" fill="none" stroke="var(--line-2)" stroke-width="14" stroke-linecap="round"/>
+            <path d="M-90 0 A90 90 0 0 1 90 0" fill="none" stroke="var(--copilot)" stroke-width="14" stroke-linecap="round" opacity=".35"/>
+            <line class="needle" data-dial="cost" x1="0" y1="0" x2="0" y2="-72" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/>
+            <circle r="8" fill="var(--text)"/>
+            <text y="40" text-anchor="middle" class="d-text">💷 Low cost</text>
+            <text y="60" text-anchor="middle" class="d-sub">per task</text>
+          </g></g>
+        </g>
+        <text x="360" y="268" text-anchor="middle" class="d-text" id="dialLabel" fill="var(--accent)">Fast tier</text>
+      </svg>
+      <figcaption><span>The needles cycle through fast, balanced and most capable tiers. Moving one dial up usually moves another down.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+    <p>A fourth dial now matters too: <strong>how much the model thinks</strong>. Many models let you trade extra thinking time for better answers on hard problems. That's often a better first move than switching to a bigger model.</p>
+  </article>
+
+  <article class="lesson" id="mo-options" data-title="What's on offer in Claude and Copilot">
+    <h3>What's on offer in Claude and Copilot</h3>
+    <div class="tabs" data-tabs>
+      <div class="tab-btns" role="tablist">
+        <button role="tab" aria-selected="true">Claude</button>
+        <button role="tab" aria-selected="false">GitHub Copilot</button>
+      </div>
+      <div class="tab-panel" role="tabpanel">
+        <p>Claude models come in tiers that share a generation number (the 5.5 generation, as of December 2026):</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Tier</th><th>Character</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Haiku</strong></td><td>Fastest and cheapest</td><td>Quick lookups, high-volume processing, sub-agents that search or summarise</td></tr>
+            <tr><td><strong>Sonnet</strong></td><td>Balanced; a strong everyday default</td><td>Most coding, drafting and analysis</td></tr>
+            <tr><td><strong>Opus</strong></td><td>Most capable generally available tier</td><td>Hard reasoning, architecture, long and ambiguous work, high-stakes writing</td></tr>
+          </tbody>
+        </table></div>
+        <p>You choose the model in the Claude app's model picker, or with <code>/model</code> in Claude Code. Some surfaces also let you adjust how much effort or thinking the model puts in.</p>
+      </div>
+      <div class="tab-panel" role="tabpanel" hidden>
+        <ul>
+          <li>Copilot offers <strong>models from several providers</strong>, including Claude and GPT families, through a model picker. Which ones you see depends on your plan and your organisation's policies.</li>
+          <li><strong>Auto</strong> picks a model for you. In VS Code (since May 2026) and Copilot CLI (since June 2026) it routes based on your task as well as availability.</li>
+          <li><strong>Cost varies by model.</strong> GitHub moved Copilot to usage-based billing in June 2026, so a heavier model uses more of your allowance.</li>
+          <li>Admins can set <strong>model policies</strong> for an organisation, and Auto respects them.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout warn"><strong>Model line-ups change often</strong>Names and versions here were checked in December 2026. The tiers (fast, balanced, most capable) are the stable idea. The specific names will move on.</div>
+  </article>
+
+  <article class="lesson" id="mo-guide" data-title="Matching the model to the task">
+    <h3>Matching the model to the task</h3>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 300" role="img" aria-label="Tasks plotted by difficulty and volume, showing which model tier fits">
+        <line x1="70" y1="250" x2="690" y2="250" stroke="var(--line-2)" stroke-width="2"/>
+        <line x1="70" y1="30" x2="70" y2="250" stroke="var(--line-2)" stroke-width="2"/>
+        <text x="380" y="284" text-anchor="middle" class="d-sub">how hard or ambiguous is the task? →</text>
+        <text x="30" y="140" text-anchor="middle" class="d-sub" transform="rotate(-90 30 140)">how many times will it run? →</text>
+        <rect class="anim" style="--d:.1s" x="80" y="40" width="190" height="200" rx="14" fill="color-mix(in srgb,var(--copilot) 9%,transparent)"/>
+        <rect class="anim" style="--d:.3s" x="280" y="40" width="190" height="200" rx="14" fill="color-mix(in srgb,var(--accent) 9%,transparent)"/>
+        <rect class="anim" style="--d:.5s" x="480" y="40" width="200" height="200" rx="14" fill="color-mix(in srgb,var(--accent-2) 11%,transparent)"/>
+        <text class="anim" style="--d:.1s" x="175" y="62" text-anchor="middle" font-weight="700" font-size="13" fill="var(--copilot)">Fast tier</text>
+        <text class="anim" style="--d:.3s" x="375" y="62" text-anchor="middle" font-weight="700" font-size="13" fill="var(--accent)">Balanced tier</text>
+        <text class="anim" style="--d:.5s" x="580" y="62" text-anchor="middle" font-weight="700" font-size="13" fill="var(--accent-2)">Most capable tier</text>
+        <g font-size="12.5" font-weight="600">
+          <g class="anim" style="--d:.8s"><circle cx="110" cy="95" r="6" fill="var(--copilot)"/><text x="122" y="99" fill="var(--text)">Bulk ticket tagging</text></g>
+          <g class="anim" style="--d:.9s"><circle cx="110" cy="140" r="6" fill="var(--copilot)"/><text x="122" y="144" fill="var(--text)">Sub-agent file search</text></g>
+          <g class="anim" style="--d:1s"><circle cx="110" cy="195" r="6" fill="var(--copilot)"/><text x="122" y="199" fill="var(--text)">Quick inline edits</text></g>
+          <g class="anim" style="--d:1.1s"><circle cx="300" cy="110" r="6" fill="var(--accent)"/><text x="312" y="114" fill="var(--text)">Everyday coding</text></g>
+          <g class="anim" style="--d:1.2s"><circle cx="300" cy="160" r="6" fill="var(--accent)"/><text x="312" y="164" fill="var(--text)">Weekly status draft</text></g>
+          <g class="anim" style="--d:1.3s"><circle cx="300" cy="210" r="6" fill="var(--accent)"/><text x="312" y="214" fill="var(--text)">POC build loop</text></g>
+          <g class="anim" style="--d:1.4s"><circle cx="500" cy="120" r="6" fill="var(--accent-2)"/><text x="512" y="124" fill="var(--text)">Architecture options</text></g>
+          <g class="anim" style="--d:1.5s"><circle cx="500" cy="170" r="6" fill="var(--accent-2)"/><text x="512" y="174" fill="var(--text)">Org-change proposal</text></g>
+          <g class="anim" style="--d:1.6s"><circle cx="500" cy="220" r="6" fill="var(--accent-2)"/><text x="512" y="224" fill="var(--text)">Nasty production bug</text></g>
+        </g>
+      </svg>
+      <figcaption><span>The harder and rarer the task, the more a stronger model pays off. The more often it runs, the more speed and cost matter.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <h4>A simple strategy</h4>
+    <ol class="steps">
+      <li><strong>Start with the default or Auto</strong> for everyday work.</li>
+      <li><strong>Step up</strong> to the most capable tier, or turn up the thinking effort, when the model is stuck, going in circles or the stakes are high.</li>
+      <li><strong>Step down</strong> to a fast tier for repetitive, high-volume or well-defined work, especially when tests can catch mistakes.</li>
+      <li><strong>Plan big, execute smaller.</strong> Use a strong model to produce the plan or spec, then a cheaper one to carry out well-defined steps.</li>
+    </ol>
+  </article>
+
+  <article class="lesson" id="mo-leader" data-title="Model choice as a leadership decision">
+    <h3>Model choice as a leadership decision</h3>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">⚖️</div><h5>Compare on your own work</h5><p>Public benchmarks rarely match your codebase. Run the same spec through two models in a POC and compare the results, time taken and cost.</p></div>
+      <div class="card"><div class="icon-dot">💷</div><h5>Watch the spend</h5><p>With usage-based billing, defaulting everyone to the biggest model is an expensive habit. Defaulting everyone to the smallest is a false economy on hard work.</p></div>
+      <div class="card"><div class="icon-dot">🔄</div><h5>Don't lock in</h5><p>New models arrive every few months. Invest in portable assets (specs, skills, instructions) rather than prompts tuned to one model's quirks.</p></div>
+      <div class="card"><div class="icon-dot">🛡️</div><h5>Set policy, not micromanagement</h5><p>Use org model policies to approve which models can be used, then let engineers choose within that set.</p></div>
+    </div>
+    <details class="check"><summary>A team reports that "the AI is too slow" for their bulk config migration. What would you suggest first?</summary><div>Check which model they're using. A well-specified, test-backed, repetitive task is a good fit for a faster tier, with the strong model used once to write the spec and a worked example.</div></details>
+  </article>
+
+  <article class="lesson" id="mo-summary" data-title="Choosing a model: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Capability, speed, cost and thinking effort</strong> are the dials. Pick the one that matters for this task.</li>
+      <li><strong>Tiers outlast names.</strong> Learn "fast, balanced, most capable", and the line-up changes stop mattering.</li>
+      <li><strong>Plan with a strong model, execute with a cheaper one</strong> when the work is well defined.</li>
+      <li><strong>Test on your own work</strong> before standardising, and revisit regularly.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     REFERENCE
+     ============================================================ -->
+<section class="topic" id="reference" data-title="Reference" data-icon="📚">
+  <div class="topic-head">
+    <div class="badge">📚</div>
+    <div><h2>Reference</h2><p>Quick lookups for later.</p></div>
+  </div>
+
+  <article class="lesson" id="r-glossary" data-title="Glossary">
+    <h3>Glossary</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Model</td><td>The underlying AI (e.g. Claude Opus) that predicts text.</td></tr>
+        <tr><td>Harness</td><td>Software around a model that provides context, tools, a loop and guardrails.</td></tr>
+        <tr><td>Agent</td><td>A model running in a loop with tools, working towards a goal.</td></tr>
+        <tr><td>Context window</td><td>How much the model can "see" at once. A limited resource.</td></tr>
+        <tr><td>Context engineering</td><td>Curating everything that goes into the context window, not just the prompt.</td></tr>
+        <tr><td>Context rot</td><td>The drop in recall and focus as more and more is loaded into the context window.</td></tr>
+        <tr><td>Compaction</td><td>Summarising a long session's history so work can continue in the same window.</td></tr>
+        <tr><td>Memory</td><td>Information written outside the model and loaded back into later sessions.</td></tr>
+        <tr><td>Auto model selection</td><td>Letting the tool (e.g. Copilot's Auto) choose a model for each request.</td></tr>
+        <tr><td>Skill</td><td>A folder with SKILL.md and optional resources, loaded when relevant (open standard).</td></tr>
+        <tr><td>Progressive disclosure</td><td>Loading information in tiers, only as it's needed.</td></tr>
+        <tr><td>MCP</td><td>Model Context Protocol, an open standard for connecting agents to tools and data.</td></tr>
+        <tr><td>Sub-agent / custom agent</td><td>A specialised agent with its own instructions, tools and context.</td></tr>
+        <tr><td>Hook</td><td>A script the harness runs automatically on an event (e.g. before a file edit).</td></tr>
+        <tr><td>SDD</td><td>Spec Driven Development: write the spec first, then let agents build against it.</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+
+  <article class="lesson" id="r-sources" data-title="Sources & further reading">
+    <h3>Sources &amp; further reading</h3>
+    <ul>
+      <li><a href="https://agentskills.io" target="_blank" rel="noopener">agentskills.io</a>: the Agent Skills specification</li>
+      <li><a href="https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation" target="_blank" rel="noopener">Anthropic: donating Agent Skills to the Agentic AI Foundation</a></li>
+      <li><a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">github.com/anthropics/skills</a>: example skills</li>
+      <li><a href="https://docs.claude.com/en/docs/claude-code/overview" target="_blank" rel="noopener">Claude Code documentation</a></li>
+      <li><a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/create-skills" target="_blank" rel="noopener">GitHub Docs: creating agent skills for Copilot</a></li>
+      <li><a href="https://learn.microsoft.com/visualstudio/ide/copilot-agent-skills" target="_blank" rel="noopener">Microsoft Learn: Agent Skills in Visual Studio</a></li>
+      <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic: Effective context engineering for AI agents</a></li>
+      <li><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Claude Code docs: memory (CLAUDE.md and auto memory)</a></li>
+      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Claude Code docs: the context window</a></li>
+      <li><a href="https://docs.github.com/en/copilot/concepts/agents/copilot-memory" target="_blank" rel="noopener">GitHub Docs: About Copilot Memory</a></li>
+      <li><a href="https://docs.github.com/en/copilot/concepts/auto-model-selection" target="_blank" rel="noopener">GitHub Docs: Copilot auto model selection</a></li>
+      <li><a href="https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview" target="_blank" rel="noopener">Claude docs: prompt engineering overview</a></li>
+      <li><a href="https://awesome-copilot.github.com/skills/" target="_blank" rel="noopener">Awesome GitHub Copilot: community skills</a></li>
+    </ul>
+  </article>
+</section>
+
+<footer class="site">
+  AI Field Guide · Built as a single self-contained HTML file for GitHub Pages. Content reviewed December 2026.
+  <!--
+    HOW TO ADD A NEW TOPIC
+    1. Copy one <section class="topic" id="..." data-title="..." data-icon="🔖"> block (and set the emoji in its .badge).
+    2. Inside it, add <article class="lesson" id="unique-id" data-title="Menu label"> blocks.
+    3. End each lesson with:
+    4. For an animated diagram, wrap an <svg> in <figure class="diagram" data-anim> and give
+       elements class="anim" with style="--d:0.3s" (delay). Animations replay when scrolled into view.
+    The left menu (with expand/collapse) and the filter are generated automatically. No other edits needed.
+  -->
+</footer>
+
+</div>
+</main>
+
+<script>
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+  /* ---------- safe storage ---------- */
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  /* ---------- theme ---------- */
+  const savedTheme = store.get('aiFieldGuide.theme', null);
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  else if (matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t; store.set('aiFieldGuide.theme', t);
+  });
+
+  /* ---------- build collapsible nav from content ---------- */
+  const toc = $('#toc');
+  const OPEN_KEY = 'aiFieldGuide.openTopics';
+  let openTopics = new Set(store.get(OPEN_KEY, ['harnesses']));
+  const chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  $$('section.topic').forEach(sec => {
+    const g = document.createElement('div');
+    g.className = 'toc-group'; g.dataset.topic = sec.id;
+    const subId = 'sub-' + sec.id;
+    g.innerHTML = `
+      <div class="toc-row">
+        <a class="toc-topic" href="#${sec.id}"><span>${esc(sec.dataset.title)}</span></a>
+        <button class="toc-toggle" aria-controls="${subId}" aria-label="Expand ${esc(sec.dataset.title)}">${chevron}</button>
+      </div>
+      <div class="toc-sub-wrap" id="${subId}"><ul class="toc-sub"></ul></div>`;
+    const ul = $('.toc-sub', g);
+    $$('article.lesson', sec).forEach(a => {
+      const li = document.createElement('li');
+      li.innerHTML = `<a href="#${a.id}" data-id="${a.id}"><span class="lbl">${esc(a.dataset.title)}</span></a>`;
+      ul.appendChild(li);
+    });
+    toc.appendChild(g);
+    setOpen(g, openTopics.has(sec.id));
+    $('.toc-toggle', g).addEventListener('click', () => {
+      const now = !g.classList.contains('open');
+      setOpen(g, now); remember(g.dataset.topic, now);
+    });
+  });
+
+  function setOpen(g, open) {
+    g.classList.toggle('open', open);
+    const btn = $('.toc-toggle', g);
+    btn.setAttribute('aria-expanded', open);
+    $$('.toc-sub a', g).forEach(a => a.tabIndex = open ? 0 : -1);
+  }
+  function remember(id, open) {
+    open ? openTopics.add(id) : openTopics.delete(id);
+    store.set(OPEN_KEY, [...openTopics]);
+  }
+  const groups = () => $$('.toc-group');
+  $('#expandAll').addEventListener('click', () => groups().forEach(g => { setOpen(g, true); remember(g.dataset.topic, true); }));
+  $('#collapseAll').addEventListener('click', () => groups().forEach(g => { setOpen(g, false); remember(g.dataset.topic, false); }));
+
+  /* ---------- filter: shows every match, opening collapsed sections while filtering ---------- */
+  const lessons = $$('article.lesson');
+  $('#filter').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase(); let any = false;
+    groups().forEach(g => {
+      const sec = document.getElementById(g.dataset.topic);
+      const topicHit = q && sec.dataset.title.toLowerCase().includes(q);
+      let hit = false;
+      $$('.toc-sub li', g).forEach(li => {
+        const link = $('a', li), art = document.getElementById(link.dataset.id), title = art.dataset.title;
+        const m = !q || topicHit || title.toLowerCase().includes(q) || art.textContent.toLowerCase().includes(q);
+        li.style.display = m ? '' : 'none'; hit = hit || m;
+        const lbl = $('.lbl', link);
+        if (q && title.toLowerCase().includes(q)) {
+          const i = title.toLowerCase().indexOf(q);
+          lbl.innerHTML = esc(title.slice(0, i)) + '<mark>' + esc(title.slice(i, i + q.length)) + '</mark>' + esc(title.slice(i + q.length));
+        } else lbl.textContent = title;
+      });
+      g.style.display = hit ? '' : 'none'; any = any || hit;
+      // while filtering, force matching sections open; when cleared, restore the saved state
+      setOpen(g, q ? hit : openTopics.has(g.dataset.topic));
+    });
+    $('#noHits').style.display = any ? 'none' : 'block';
+  });
+
+  /* auto-open the section you navigate into */
+  const openFromHash = () => {
+    const el = document.getElementById(location.hash.slice(1));
+    const sec = el && el.closest('section.topic');
+    if (!sec) return;
+    const g = $(`.toc-group[data-topic="${sec.id}"]`);
+    if (g && !g.classList.contains('open') && !$('#filter').value) { setOpen(g, true); remember(sec.id, true); }
+  };
+  window.addEventListener('hashchange', openFromHash); openFromHash();
+
+  /* ---------- active section tracking ---------- */
+  const links = $$('.toc-sub a');
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      links.forEach(l => l.classList.toggle('active', l.dataset.id === e.target.id));
+      const topic = e.target.closest('section.topic');
+      if (!e.target.dataset.title) { $$('.toc-topic').forEach(t => t.classList.toggle('active', t.getAttribute('href') === '#' + topic.id)); $('#topTitle').textContent = topic.dataset.title; return; }
+      $$('.toc-topic').forEach(t => t.classList.toggle('active', t.getAttribute('href') === '#' + topic.id));
+      $('#topTitle').textContent = e.target.dataset.title;
+    });
+  }, { rootMargin: '-35% 0px -60% 0px' });
+  lessons.forEach(a => spy.observe(a));
+  $$('.topic-head').forEach(h => spy.observe(h));
+
+  /* ---------- animate diagrams on view ---------- */
+  const animObs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('play'); animObs.unobserve(e.target); } });
+  }, { threshold: .3 });
+  $$('[data-anim]').forEach(f => {
+    animObs.observe(f);
+    const r = $('.replay', f);
+    if (r) r.addEventListener('click', () => { f.classList.remove('play'); void f.offsetWidth; f.classList.add('play'); });
+  });
+
+  /* ---------- tabs ---------- */
+  $$('[data-tabs]').forEach(t => {
+    const btns = $$('[role="tab"]', t), panels = $$('[role="tabpanel"]', t);
+    btns.forEach((b, i) => b.addEventListener('click', () => {
+      btns.forEach((x, j) => x.setAttribute('aria-selected', i === j));
+      panels.forEach((p, j) => p.hidden = i !== j);
+    }));
+  });
+
+  /* ---------- model dials ---------- */
+  const dialSvg = $('#dials');
+  if (dialSvg) {
+    const tiers = [
+      { name: 'Fast tier',         color: 'var(--copilot)',  cap: -55, spd: 70,  cost: 70 },
+      { name: 'Balanced tier',     color: 'var(--accent)',   cap: 20,  spd: 15,  cost: 10 },
+      { name: 'Most capable tier', color: 'var(--accent-2)', cap: 75,  spd: -45, cost: -60 }
+    ];
+    const needles = { cap: $('[data-dial="cap"]'), spd: $('[data-dial="spd"]'), cost: $('[data-dial="cost"]') };
+    const cur = { cap: -80, spd: -80, cost: -80 };
+    const label = $('#dialLabel');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0;
+    function tween(target) {
+      const from = { ...cur }, t0 = performance.now(), dur = reduce ? 1 : 900;
+      (function step(now) {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        for (const k in needles) { cur[k] = from[k] + (target[k] - from[k]) * e; needles[k].setAttribute('transform', `rotate(${cur[k]})`); }
+        if (p < 1) requestAnimationFrame(step);
+      })(t0);
+    }
+    function show() { const t = tiers[i % tiers.length]; label.textContent = t.name; label.setAttribute('fill', t.color); tween(t); i++; }
+    for (const k in needles) needles[k].setAttribute('transform', 'rotate(-80)');
+    let timer = null;
+    new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting && !timer) { show(); timer = setInterval(show, 2800); }
+      else if (!e.isIntersecting && timer) { clearInterval(timer); timer = null; }
+    }), { threshold: .3 }).observe(dialSvg.closest('figure'));
+  }
+
+  /* ---------- mobile nav ---------- */
+  const openBtn = $('#openNav');
+  const setNav = open => { document.body.classList.toggle('nav-open', open); openBtn.setAttribute('aria-expanded', open); };
+  openBtn.addEventListener('click', () => setNav(true));
+  $('#scrim').addEventListener('click', () => setNav(false));
+  toc.addEventListener('click', e => { if (e.target.closest('a')) setNav(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setNav(false); });
+})();
+</script>
+</body>
+</html>
