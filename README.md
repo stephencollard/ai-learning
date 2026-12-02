@@ -2,7 +2,7 @@
 
 A personal learning library on using AI tools (Claude and GitHub Copilot) to your advantage.
 
-- [`field-guide/`](field-guide/): AI Field Guide, a single self-contained HTML page covering AI harnesses, context engineering, prompting patterns, memory, agent skills, choosing a model and Copilot canvases.
+- [`field-guide/`](field-guide/): AI Field Guide, a single self-contained HTML page covering AI harnesses, context engineering, prompting patterns, memory, agent skills, MCP, plugins, sub-agents, background agents, Spec Driven Development, guardrails, choosing a model, cost, checking AI output, research, Copilot canvases and rolling AI out to teams.
 
 ## Publishing with GitHub Pages
 

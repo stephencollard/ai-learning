@@ -402,7 +402,7 @@ mark{background:color-mix(in srgb,var(--accent-3) 55%,transparent)}
           <li><strong>Claude Code</strong> <span class="tag claude">Claude</span>: an agentic coding harness in the terminal, IDE, desktop and web. It reads and edits your repo, runs commands and loops until the job is done.</li>
           <li><strong>Claude Agent SDK</strong> <span class="tag claude">Claude</span>: the Claude Code harness as a library, for building your own agents.</li>
         </ul>
-        <p><strong>Extension points:</strong> <code>CLAUDE.md</code> (standing instructions), skills in <code>.claude/skills/</code>, slash commands, sub-agents, hooks (scripts that run on events such as before a tool call) and MCP servers.</p>
+        <p><strong>Extension points:</strong> <code>CLAUDE.md</code> (standing instructions), skills in <code>.claude/skills/</code>, slash commands, sub-agents, hooks (scripts that run on events such as before a tool call), plugins and MCP servers.</p>
       </div>
       <div class="tab-panel" role="tabpanel" hidden>
         <ul>
@@ -411,7 +411,7 @@ mark{background:color-mix(in srgb,var(--accent-3) 55%,transparent)}
           <li><strong>Copilot CLI</strong> <span class="tag copilot">Copilot</span>: an agent harness in your terminal, similar in shape to Claude Code.</li>
           <li><strong>Copilot cloud (coding) agent</strong> <span class="tag copilot">Copilot</span>: assign it a GitHub issue and it works in the background and opens a pull request.</li>
         </ul>
-        <p><strong>Extension points:</strong> <code>.github/copilot-instructions.md</code> and path-scoped <code>*.instructions.md</code>, prompt files (<code>*.prompt.md</code>), custom agents, skills in <code>.github/skills/</code>, MCP servers. Copilot can also run Claude models.</p>
+        <p><strong>Extension points:</strong> <code>.github/copilot-instructions.md</code> and path-scoped <code>*.instructions.md</code>, prompt files (<code>*.prompt.md</code>), custom agents, skills in <code>.github/skills/</code>, hooks in <code>.github/hooks/</code>, plugins and MCP servers. Copilot can also run Claude models.</p>
       </div>
     </div>
 
@@ -424,7 +424,8 @@ mark{background:color-mix(in srgb,var(--accent-3) 55%,transparent)}
         <tr><td>Tools / connectors</td><td>MCP servers</td><td>MCP servers</td><td><span class="tag both">Open standard</span></td></tr>
         <tr><td>Reusable prompts</td><td>Slash commands</td><td>Prompt files</td><td><span class="tag both">Idea transfers</span> format differs</td></tr>
         <tr><td>Specialist personas</td><td>Sub-agents</td><td>Custom agents</td><td><span class="tag both">Idea transfers</span> format differs</td></tr>
-        <tr><td>Event hooks</td><td>Hooks</td><td>Varies by surface</td><td><span class="tag claude">Mostly Claude</span></td></tr>
+        <tr><td>Event hooks</td><td>Hooks in <code>.claude/settings.json</code></td><td>Hooks in <code>.github/hooks/</code> (CLI, cloud agent)</td><td><span class="tag both">Mostly transferable</span> same event names</td></tr>
+        <tr><td>Bundles</td><td>Plugins &amp; marketplaces</td><td>Plugins &amp; marketplaces (reads Claude's format)</td><td><span class="tag both">Mostly transferable</span></td></tr>
         <tr><td>Background agent → PR</td><td>Claude Code on the web, GitHub Actions</td><td>Cloud agent from an issue</td><td><span class="tag both">Idea transfers</span></td></tr>
       </tbody>
     </table></div>
@@ -1163,6 +1164,668 @@ Rules: no jargon without a gloss; flag anything blocked > 5 days.</code></pre>
 
 
 <!-- ============================================================
+     MCP & CONNECTORS
+     ============================================================ -->
+<section class="topic" id="mcp" data-title="MCP & connectors" data-icon="🔌">
+  <div class="topic-head">
+    <div class="badge">🔌</div>
+    <div><h2>MCP &amp; connectors</h2><p>How agents reach your other systems, and how to choose which ones they're allowed to reach.</p></div>
+  </div>
+
+  <article class="lesson" id="mc-what" data-title="What is MCP?">
+    <h3>What is MCP? <span class="tag both">Open standard</span></h3>
+    <p>The <strong>Model Context Protocol (MCP)</strong> is an open standard for connecting AI agents to tools and data. A system such as GitHub, Jira or Microsoft 365 publishes an <strong>MCP server</strong>. Any harness that speaks MCP (Claude, Copilot and many others) can then use it, without anyone writing a separate integration for each tool.</p>
+    <p>A useful way to think about it is a universal plug. Before MCP, every AI tool needed its own connector for every system. Now each system builds one server and every harness can use it.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 300" role="img" aria-label="One harness connected over MCP to several servers: GitHub, Jira, Microsoft 365 and an internal database">
+        <g class="anim" style="--d:0s"><rect x="40" y="105" width="190" height="90" rx="14" fill="color-mix(in srgb,var(--accent) 12%,transparent)" stroke="var(--accent)" stroke-width="2"/><text x="135" y="140" text-anchor="middle" class="d-text">🧰 Harness</text><text x="135" y="162" text-anchor="middle" class="d-sub">MCP client</text><text x="135" y="178" text-anchor="middle" class="d-sub">Claude · Copilot · …</text></g>
+        <g fill="none" stroke-width="2" stroke="var(--accent-2)">
+          <path d="M230 135 C 330 135 340 50 440 50" class="flowline"/>
+          <path d="M230 145 C 330 145 340 120 440 120" class="flowline"/>
+          <path d="M230 155 C 330 155 340 190 440 190" class="flowline"/>
+          <path d="M230 165 C 330 165 340 260 440 260" class="flowline"/>
+        </g>
+        <text x="335" y="152" text-anchor="middle" class="d-sub anim" style="--d:.3s" fill="var(--accent-2)">MCP</text>
+        <g class="anim" style="--d:.3s"><rect x="440" y="25" width="240" height="50" rx="12" class="d-box"/><text x="560" y="55" text-anchor="middle" class="d-text" font-size="13">🐙 GitHub server: issues, PRs</text></g>
+        <g class="anim" style="--d:.45s"><rect x="440" y="95" width="240" height="50" rx="12" class="d-box"/><text x="560" y="125" text-anchor="middle" class="d-text" font-size="13">🎫 Jira server: epics, tickets</text></g>
+        <g class="anim" style="--d:.6s"><rect x="440" y="165" width="240" height="50" rx="12" class="d-box"/><text x="560" y="195" text-anchor="middle" class="d-text" font-size="13">📧 Microsoft 365: mail, plans</text></g>
+        <g class="anim" style="--d:.75s"><rect x="440" y="235" width="240" height="50" rx="12" class="d-box"/><text x="560" y="265" text-anchor="middle" class="d-text" font-size="13">🗄️ Your internal service</text></g>
+      </svg>
+      <figcaption><span>One harness, many servers. Swap the harness and the servers still work.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🛠️</div><h5>Tools</h5><p>Actions the agent can take: search issues, create a ticket, send an email. This is what most servers are used for.</p></div>
+      <div class="card"><div class="icon-dot">📄</div><h5>Resources</h5><p>Data the agent can read, such as files, records or documents.</p></div>
+      <div class="card"><div class="icon-dot">💬</div><h5>Prompts</h5><p>Ready-made prompt templates the server offers, often shown as slash commands.</p></div>
+    </div>
+    <div class="callout tip"><strong>Connectors are MCP with a friendly face</strong>In the Claude app, "connectors" for Google Drive, Microsoft 365, Slack and so on are MCP servers you switch on from settings. The idea is the same; you just don't see the configuration.</div>
+  </article>
+
+  <article class="lesson" id="mc-local-remote" data-title="Local vs remote servers">
+    <h3>Local vs remote servers <span class="tag both">Transferable</span></h3>
+    <p>MCP servers come in two shapes, and the difference matters for security and support.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th></th><th>Local server</th><th>Remote server</th></tr></thead>
+      <tbody>
+        <tr><td>Where it runs</td><td>A process on your machine, started by the harness</td><td>A web service run by the vendor or your platform team</td></tr>
+        <tr><td>How it signs in</td><td>Usually an API token in a config file or environment variable</td><td>Usually OAuth: you sign in through a browser, like any app</td></tr>
+        <tr><td>Updates</td><td>You update the package</td><td>The provider updates it for everyone</td></tr>
+        <tr><td>Can reach</td><td>Your local files and network as well as the target system</td><td>Only what the service exposes</td></tr>
+        <tr><td>Best for</td><td>Local tools, experiments, internal systems on your network</td><td>SaaS systems, and team or company-wide rollout</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>Prefer official remote servers</strong>For a SaaS product, the vendor's own remote server with OAuth is usually the safest option. You don't hold long-lived tokens in a file, and access is limited to what you approved when you signed in.</div>
+  </article>
+
+  <article class="lesson" id="mc-setup" data-title="Adding servers in Claude and Copilot">
+    <h3>Adding servers in Claude and Copilot</h3>
+    <div class="tabs" data-tabs>
+      <div class="tab-btns" role="tablist">
+        <button role="tab" aria-selected="true">Claude</button>
+        <button role="tab" aria-selected="false">GitHub Copilot</button>
+      </div>
+      <div class="tab-panel" role="tabpanel">
+        <ul>
+          <li><strong>Claude app:</strong> Settings → Connectors. Switch on a listed connector or add a custom one by URL. Team and Enterprise admins decide which connectors are available.</li>
+          <li><strong>Claude Code:</strong> <code>claude mcp add</code> from the terminal, or <code>/mcp</code> inside a session to see what's connected and sign in.</li>
+          <li><strong>Shared with the team:</strong> a <code>.mcp.json</code> file at the root of the repo. Claude Code asks each person to approve a project's servers the first time.</li>
+        </ul>
+      </div>
+      <div class="tab-panel" role="tabpanel" hidden>
+        <ul>
+          <li><strong>VS Code:</strong> <code>.vscode/mcp.json</code> in the repo (shared), or your user settings (personal). There's also a server gallery in the Extensions view.</li>
+          <li><strong>Copilot CLI and the Copilot app:</strong> <code>/mcp add</code> in a session, stored in <code>~/.copilot/mcp-config.json</code>. The GitHub MCP server is built in.</li>
+          <li><strong>Cloud agent:</strong> configured in the repository's Copilot settings on github.com, so it applies to every task the agent runs there.</li>
+          <li><strong>Organisation control:</strong> admins can point Copilot at an internal MCP registry and limit people to the servers on it.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout warn"><strong>Config files don't carry across</strong>VS Code, Copilot CLI and Claude Code each read their own MCP config file. A server you add in one won't appear in the others until you add it there too. Details checked in December 2026.</div>
+  </article>
+
+  <article class="lesson" id="mc-context" data-title="MCP costs context">
+    <h3>MCP costs context <span class="tag both">Transferable</span></h3>
+    <p>Every connected server adds a description of each of its tools to the context window, before you've typed anything. One server with 40 tools can use a noticeable slice of the window, and too many similar tools make it harder for the agent to pick the right one.</p>
+    <ol class="steps">
+      <li><strong>Connect what the task needs</strong>, not everything you might ever use. Turn servers on per project.</li>
+      <li><strong>Use tool filters where offered.</strong> Many servers let you enable only read tools, or only certain groups.</li>
+      <li><strong>Check what's loaded</strong> with <code>/context</code> in Claude Code, or the tools list in VS Code.</li>
+      <li><strong>Pair with a skill.</strong> A skill can tell the agent which few tools to use for a job and how, so it doesn't explore them all.</li>
+    </ol>
+    <details class="check"><summary>Your agent has eight MCP servers connected and keeps picking the wrong tool. What's the first thing to try?</summary><div>Disconnect the servers this task doesn't need. Fewer, clearly different tools make the choice easier and free up context. If you need them all, add a skill or instruction that says which tool to use for which job.</div></details>
+  </article>
+
+  <article class="lesson" id="mc-trust" data-title="Choosing servers you can trust">
+    <h3>Choosing servers you can trust</h3>
+    <p>An MCP server is code that acts with your permissions. Treat it like any other dependency, and be a bit more careful, because an agent will call it without you watching every step.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Ask</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Who publishes it?</strong></td><td>The vendor's own server beats a stranger's wrapper around the same API.</td></tr>
+        <tr><td><strong>What can it do?</strong></td><td>Read-only is much lower risk than send, delete or merge. Use read-only modes when you can.</td></tr>
+        <tr><td><strong>What does it see?</strong></td><td>Anything a tool returns goes into the agent's context. That includes text written by other people, which may contain hidden instructions (see Guardrails).</td></tr>
+        <tr><td><strong>Where do credentials live?</strong></td><td>OAuth with short-lived tokens is better than a personal access token in a plain-text file.</td></tr>
+        <tr><td><strong>Is it on the approved list?</strong></td><td>If your organisation keeps an MCP registry or allowlist, use it. If it doesn't, that's worth starting.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout em"><strong>Why this matters for an engineering leader</strong>MCP turns "AI integration" from many one-off projects into one decision per system: expose it once as a server and every approved harness can use it. That makes MCP an integration strategy, not just a developer setting. Decide centrally which systems get servers, who owns them, and what they're allowed to do.</div>
+  </article>
+
+  <article class="lesson" id="mc-summary" data-title="MCP: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>MCP is the open standard</strong> that lets any harness use any system's tools. Connectors are MCP servers with a settings page.</li>
+      <li><strong>Remote servers with OAuth</strong> are the easiest to govern. Local servers suit experiments and internal tools.</li>
+      <li><strong>Every server costs context.</strong> Connect what the task needs.</li>
+      <li><strong>Vet servers like dependencies</strong>, and prefer read-only.</li>
+      <li><strong>MCP gives agents hands; skills give them know-how.</strong> The best setups use both.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     PLUGINS
+     ============================================================ -->
+<section class="topic" id="plugins" data-title="Plugins: sharing a toolkit" data-icon="📦">
+  <div class="topic-head">
+    <div class="badge">📦</div>
+    <div><h2>Plugins: sharing a toolkit</h2><p>Bundling skills, agents, hooks and MCP servers so a whole team can install them in one step.</p></div>
+  </div>
+
+  <article class="lesson" id="pl-what" data-title="What is a plugin?">
+    <h3>What is a plugin? <span class="tag both">Transferable</span></h3>
+    <p>Each building block in this guide is useful on its own: a skill, a custom agent, a hook, an MCP server, a canvas. A <strong>plugin</strong> packages several of them together so they arrive as a set. A <strong>marketplace</strong> is a list of plugins, usually a Git repository, that people add once and then install from.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 280" role="img" aria-label="A plugin bundles skills, agents, hooks and MCP servers; a marketplace distributes it to many machines">
+        <g class="anim" style="--d:0s">
+          <rect x="30" y="30" width="250" height="220" rx="16" fill="color-mix(in srgb,var(--accent) 10%,transparent)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="155" y="58" text-anchor="middle" class="d-text">📦 proposal-toolkit</text>
+          <rect x="48" y="74" width="105" height="70" rx="10" class="d-box"/><text x="100" y="105" text-anchor="middle" class="d-sub">🧩 skills</text><text x="100" y="124" text-anchor="middle" class="d-sub">know-how</text>
+          <rect x="160" y="74" width="105" height="70" rx="10" class="d-box"/><text x="212" y="105" text-anchor="middle" class="d-sub">🤝 agents</text><text x="212" y="124" text-anchor="middle" class="d-sub">reviewers</text>
+          <rect x="48" y="156" width="105" height="70" rx="10" class="d-box"/><text x="100" y="187" text-anchor="middle" class="d-sub">🪝 hooks</text><text x="100" y="206" text-anchor="middle" class="d-sub">guardrails</text>
+          <rect x="160" y="156" width="105" height="70" rx="10" class="d-box"/><text x="212" y="187" text-anchor="middle" class="d-sub">🔌 MCP</text><text x="212" y="206" text-anchor="middle" class="d-sub">connections</text>
+        </g>
+        <path d="M280 140 H350" stroke="var(--accent-2)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.3s"><rect x="350" y="100" width="140" height="80" rx="14" fill="color-mix(in srgb,var(--accent-2) 12%,transparent)" stroke="var(--accent-2)" stroke-width="2"/><text x="420" y="134" text-anchor="middle" class="d-text" font-size="13">🏪 Marketplace</text><text x="420" y="155" text-anchor="middle" class="d-sub">a Git repo</text></g>
+        <g fill="none" stroke-width="2" stroke="var(--line-2)">
+          <path d="M490 130 C 540 130 540 60 580 60" class="flowline"/>
+          <path d="M490 140 H580" class="flowline"/>
+          <path d="M490 150 C 540 150 540 220 580 220" class="flowline"/>
+        </g>
+        <g class="anim" style="--d:.5s"><rect x="580" y="35" width="115" height="50" rx="12" class="d-box"/><text x="637" y="65" text-anchor="middle" class="d-sub">💻 Alex</text></g>
+        <g class="anim" style="--d:.6s"><rect x="580" y="115" width="115" height="50" rx="12" class="d-box"/><text x="637" y="145" text-anchor="middle" class="d-sub">💻 Priya</text></g>
+        <g class="anim" style="--d:.7s"><rect x="580" y="195" width="115" height="50" rx="12" class="d-box"/><text x="637" y="225" text-anchor="middle" class="d-sub">💻 Sam</text></g>
+      </svg>
+      <figcaption><span>Build the toolkit once, publish it to a marketplace, and everyone installs the same version.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+  </article>
+
+  <article class="lesson" id="pl-install" data-title="Installing plugins">
+    <h3>Installing plugins</h3>
+    <p>Claude Code and Copilot CLI use very similar commands. Copilot CLI can also read plugins and marketplaces written in Claude Code's format.</p>
+<pre><code><span class="tok-c"># Claude Code (inside a session)</span>
+/plugin marketplace add your-org/team-toolkit
+/plugin install proposal-toolkit@team-toolkit
+
+<span class="tok-c"># Copilot CLI and the Copilot app (inside a session)</span>
+/plugin marketplace add your-org/team-toolkit
+/plugin install proposal-toolkit@team-toolkit</code></pre>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Component</th><th>Portable between Claude and Copilot?</th></tr></thead>
+      <tbody>
+        <tr><td>Skills</td><td><span class="tag both">Yes</span> open standard</td></tr>
+        <tr><td>MCP server definitions</td><td><span class="tag both">Yes</span> open standard</td></tr>
+        <tr><td>Custom agents / sub-agents</td><td><span class="tag both">Idea transfers</span> format and fields differ</td></tr>
+        <tr><td>Hooks</td><td><span class="tag both">Mostly</span> event names match, but where they run differs</td></tr>
+        <tr><td>Slash commands / prompt files</td><td><span class="tag both">Idea transfers</span> format differs</td></tr>
+        <tr><td>Canvases</td><td><span class="tag copilot">Copilot app only</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><strong>Check each surface</strong>Plugin formats were checked in December 2026 and are still settling. GitHub notes that a component supported on one surface may not be supported on another. Test a shared plugin in every tool your team uses.</div>
+  </article>
+
+  <article class="lesson" id="pl-team" data-title="Building a team toolkit">
+    <h3>Building a team toolkit</h3>
+    <p>A private Git repository makes a good internal marketplace. Changes arrive as pull requests, so the toolkit gets the same review, history and ownership as your code.</p>
+<pre><code>team-toolkit/
+├── .claude-plugin/marketplace.json   <span class="tok-c"># lists the plugins below</span>
+└── plugins/
+    ├── proposal-toolkit/
+    │   ├── .claude-plugin/plugin.json
+    │   ├── skills/org-change-proposal/SKILL.md
+    │   └── agents/finance-reviewer.md
+    └── poc-toolkit/
+        ├── .claude-plugin/plugin.json
+        ├── skills/poc-spec/SKILL.md
+        └── hooks/hooks.json            <span class="tok-c"># e.g. block edits to .env</span></code></pre>
+    <ol class="steps">
+      <li><strong>Start with one plugin</strong> that solves one real problem, such as proposal writing or POC set-up.</li>
+      <li><strong>Give it an owner</strong> and a short README saying what it does and when to use it.</li>
+      <li><strong>Version it.</strong> Bump the version when behaviour changes, so people know when to update.</li>
+      <li><strong>Collect feedback</strong> in the repo's issues, then improve the skills from real use.</li>
+    </ol>
+  </article>
+
+  <article class="lesson" id="pl-safety" data-title="Plugin safety">
+    <h3>Plugin safety</h3>
+    <p>A plugin can do everything its parts can: hooks run scripts automatically, MCP servers act with your credentials, and skills carry instructions the agent will follow. Installing a plugin is closer to installing software than to bookmarking a prompt.</p>
+    <div class="callout warn"><strong>Review hooks first</strong>Hooks run without asking each time. Before you install a plugin from outside your organisation, read its hook scripts and MCP definitions the way you'd review a pull request. Inside your organisation, keep an approved marketplace and steer people to it.</div>
+  </article>
+
+  <article class="lesson" id="pl-summary" data-title="Plugins: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>A plugin is a bundle</strong> of skills, agents, hooks, MCP servers and more. A marketplace is a list of plugins in a Git repo.</li>
+      <li><strong>Claude Code and Copilot CLI share most of the format.</strong> Skills and MCP are the most portable parts.</li>
+      <li><strong>An internal marketplace</strong> spreads good practice with review, versions and owners.</li>
+      <li><strong>Treat plugins as software</strong>, especially their hooks.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     SUB-AGENTS
+     ============================================================ -->
+<section class="topic" id="subagents" data-title="Sub-agents & multi-agent patterns" data-icon="🤝">
+  <div class="topic-head">
+    <div class="badge">🤝</div>
+    <div><h2>Sub-agents &amp; multi-agent patterns</h2><p>When to split work across several agents, and when one is better.</p></div>
+  </div>
+
+  <article class="lesson" id="sa-why" data-title="Why use sub-agents?">
+    <h3>Why use sub-agents? <span class="tag both">Transferable</span></h3>
+    <p>A <strong>sub-agent</strong> is a helper the main agent hands a job to. It gets its own fresh context window, its own instructions and often a restricted set of tools. It does the work and sends back a short result. The main agent never sees the mess, only the summary.</p>
+    <p>That's the <em>isolate</em> move from Context engineering. A research task that reads 40 files would fill the main agent's context. Done by a sub-agent, it costs the main agent a few paragraphs.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 300" role="img" aria-label="A main agent sends briefs to three sub-agents, each with its own context, and receives short summaries back">
+        <g class="anim" style="--d:0s"><rect x="250" y="20" width="220" height="70" rx="14" fill="color-mix(in srgb,var(--accent) 12%,transparent)" stroke="var(--accent)" stroke-width="2"/><text x="360" y="50" text-anchor="middle" class="d-text">🧭 Main agent</text><text x="360" y="72" text-anchor="middle" class="d-sub">holds the goal, stays lean</text></g>
+        <g fill="none" stroke-width="2">
+          <path d="M300 90 C 300 130 120 130 120 170" stroke="var(--accent-2)" class="flowline"/>
+          <path d="M360 90 V170" stroke="var(--accent-2)" class="flowline"/>
+          <path d="M420 90 C 420 130 600 130 600 170" stroke="var(--accent-2)" class="flowline"/>
+        </g>
+        <text x="190" y="128" class="d-sub anim" style="--d:.2s">brief ↓</text>
+        <text x="500" y="128" class="d-sub anim" style="--d:.2s">↑ summary</text>
+        <g class="anim" style="--d:.3s"><rect x="30" y="170" width="180" height="100" rx="14" class="d-box"/><text x="120" y="200" text-anchor="middle" class="d-text" font-size="13">🔎 Researcher</text><text x="120" y="222" text-anchor="middle" class="d-sub">reads 40 files</text><text x="120" y="240" text-anchor="middle" class="d-sub">own context</text><text x="120" y="258" text-anchor="middle" class="d-sub">fast model</text></g>
+        <g class="anim" style="--d:.45s"><rect x="270" y="170" width="180" height="100" rx="14" class="d-box"/><text x="360" y="200" text-anchor="middle" class="d-text" font-size="13">🛠️ Builder</text><text x="360" y="222" text-anchor="middle" class="d-sub">writes the change</text><text x="360" y="240" text-anchor="middle" class="d-sub">own context</text><text x="360" y="258" text-anchor="middle" class="d-sub">balanced model</text></g>
+        <g class="anim" style="--d:.6s"><rect x="510" y="170" width="180" height="100" rx="14" class="d-box"/><text x="600" y="200" text-anchor="middle" class="d-text" font-size="13">🧐 Reviewer</text><text x="600" y="222" text-anchor="middle" class="d-sub">fresh eyes</text><text x="600" y="240" text-anchor="middle" class="d-sub">own context</text><text x="600" y="258" text-anchor="middle" class="d-sub">read-only tools</text></g>
+      </svg>
+      <figcaption><span>Each helper works in its own window and hands back only what the main agent needs.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+  </article>
+
+  <article class="lesson" id="sa-tools" data-title="Sub-agents in Claude and Copilot">
+    <h3>Sub-agents in Claude and Copilot</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th></th><th>Claude Code</th><th>GitHub Copilot</th></tr></thead>
+      <tbody>
+        <tr><td>Name</td><td>Sub-agents</td><td>Custom agents (and sub-agents the agent can call)</td></tr>
+        <tr><td>Project location</td><td><code>.claude/agents/&lt;name&gt;.md</code></td><td><code>.github/agents/&lt;name&gt;.agent.md</code></td></tr>
+        <tr><td>Personal location</td><td><code>~/.claude/agents/</code></td><td><code>~/.copilot/agents/</code> (CLI)</td></tr>
+        <tr><td>Built-in helpers</td><td>Explore and Plan agents, used automatically</td><td>Varies by surface</td></tr>
+        <tr><td>You control</td><td>Description, tools, model, instructions</td><td>Description, tools, model, instructions</td></tr>
+      </tbody>
+    </table></div>
+    <p>Both use the same shape as a skill: a Markdown file with a short header. The <strong>description</strong> tells the main agent when to call it. Here's a reviewer for proposals:</p>
+<pre><code><span class="tok-k">---</span>
+<span class="tok-k">name:</span> finance-reviewer
+<span class="tok-k">description:</span> Reviews a draft proposal from a finance director's point of
+  view. Use after a proposal draft is complete, before sharing it.
+<span class="tok-k">tools:</span> Read, Grep
+<span class="tok-k">---</span>
+You are a sceptical finance director. Read the proposal and list the
+five questions you would ask before approving it, most serious first.
+Flag any cost, saving or headcount figure that has no source.
+Do not rewrite the proposal. Return only the questions and flags.</code></pre>
+    <div class="callout tip"><strong>Restrict the tools</strong>A reviewer doesn't need to edit files. Giving each sub-agent only the tools its job needs makes it safer and keeps it on task.</div>
+  </article>
+
+  <article class="lesson" id="sa-patterns" data-title="Six useful patterns">
+    <h3>Six useful patterns <span class="tag both">Transferable</span></h3>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🔎</div><h5>Researcher</h5><p>Searches widely and returns a short answer with file references. The most common and safest pattern.</p></div>
+      <div class="card"><div class="icon-dot">🧐</div><h5>Reviewer</h5><p>Fresh context means no attachment to the first draft. Good for code review and for challenging proposals.</p></div>
+      <div class="card"><div class="icon-dot">🗺️</div><h5>Planner → workers</h5><p>A strong model writes the plan; cheaper models carry out the steps.</p></div>
+      <div class="card"><div class="icon-dot">🎭</div><h5>Panel of specialists</h5><p>Security, performance and accessibility reviewers run side by side on the same change.</p></div>
+      <div class="card"><div class="icon-dot">⚖️</div><h5>Judge</h5><p>Several agents try the same task; another compares the attempts against a rubric (see Checking AI output).</p></div>
+      <div class="card"><div class="icon-dot">🧹</div><h5>Janitor</h5><p>Cheap, narrow jobs like formatting, renaming or updating docs after the main work is done.</p></div>
+    </div>
+  </article>
+
+  <article class="lesson" id="sa-when" data-title="When it's worth it">
+    <h3>When it's worth it</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Split the work when…</th><th>Keep one agent when…</th></tr></thead>
+      <tbody>
+        <tr><td>The sub-task needs to read a lot but report a little</td><td>The steps depend closely on each other</td></tr>
+        <tr><td>You want an independent view (review, red team)</td><td>Every step needs the same detailed background</td></tr>
+        <tr><td>Parts can run in parallel without sharing state</td><td>Several agents would edit the same files</td></tr>
+        <tr><td>A cheaper model can do part of the job well</td><td>The task is small enough to finish in one go</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><strong>Multi-agent multiplies cost</strong>Each sub-agent uses its own tokens, and every handover loses some detail. Five agents can cost several times more than one and still do worse if the briefs are vague. Start with one agent, add a sub-agent where you see a clear reason.</div>
+    <details class="check"><summary>You want a security review, a performance review and a docs check on a pull request. One agent or several?</summary><div>Several. The three reviews are independent, can run in parallel, and each benefits from a focused brief and a fresh context. Each one reports back a short list, and the main agent (or you) combines them.</div></details>
+  </article>
+
+  <article class="lesson" id="sa-leader" data-title="Sub-agents: key takeaways">
+    <h3>Key takeaways</h3>
+    <div class="callout em"><strong>It's team design, in miniature</strong>Good multi-agent setups look like good teams: clear roles, written briefs, clean handovers and someone who owns the outcome. If you can't write a one-paragraph brief for a sub-agent, it probably shouldn't be a separate agent.</div>
+    <ol class="steps">
+      <li><strong>Sub-agents isolate context.</strong> They read a lot and report a little.</li>
+      <li><strong>Reviewer and researcher</strong> are the patterns that pay off first.</li>
+      <li><strong>Restrict tools and pick the model</strong> per sub-agent.</li>
+      <li><strong>Add agents for a reason</strong>, not by default. Cost and handover losses add up.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     DELEGATING TO BACKGROUND AGENTS
+     ============================================================ -->
+<section class="topic" id="delegate" data-title="Delegating to background agents" data-icon="🛫">
+  <div class="topic-head">
+    <div class="badge">🛫</div>
+    <div><h2>Delegating to background agents</h2><p>Handing well-scoped work to an agent that runs on its own, and reviewing what comes back.</p></div>
+  </div>
+
+  <article class="lesson" id="dl-shift" data-title="From pairing to delegating">
+    <h3>From pairing to delegating <span class="tag both">Transferable</span></h3>
+    <p>In agent mode or a terminal session, you <strong>pair</strong>: you watch, steer and approve as the agent works. A <strong>background agent</strong> works on its own in a sandbox in the cloud, usually from an issue or a written task, and comes back with a pull request. You get on with other things meanwhile.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 260" role="img" aria-label="A task goes to a background agent in a sandbox, which opens a pull request for your review while you do other work">
+        <g class="anim" style="--d:0s"><rect x="20" y="80" width="140" height="80" rx="14" class="d-box" stroke="var(--accent)"/><text x="90" y="114" text-anchor="middle" class="d-text" font-size="13">📝 Task</text><text x="90" y="136" text-anchor="middle" class="d-sub">issue or spec</text></g>
+        <path d="M160 120 H215" stroke="var(--accent)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.25s"><rect x="215" y="50" width="230" height="140" rx="16" fill="color-mix(in srgb,var(--copilot) 9%,transparent)" stroke="var(--copilot)" stroke-width="2" stroke-dasharray="6 5"/><text x="330" y="80" text-anchor="middle" class="d-text" font-size="13">☁️ Sandbox</text><text x="330" y="108" text-anchor="middle" class="d-sub">clone · plan · edit</text><text x="330" y="128" text-anchor="middle" class="d-sub">build · test · retry</text><text x="330" y="160" text-anchor="middle" class="d-sub">🤖 background agent</text></g>
+        <path d="M445 120 H500" stroke="var(--copilot)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.5s"><rect x="500" y="80" width="90" height="80" rx="14" class="d-box" stroke="var(--copilot)"/><text x="545" y="114" text-anchor="middle" class="d-text" font-size="13">🔀 PR</text><text x="545" y="136" text-anchor="middle" class="d-sub">draft</text></g>
+        <path d="M590 120 H620" stroke="var(--accent-2)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.7s"><rect x="620" y="80" width="85" height="80" rx="14" class="d-box" stroke="var(--accent-2)"/><text x="662" y="114" text-anchor="middle" class="d-text" font-size="13">🧑 You</text><text x="662" y="136" text-anchor="middle" class="d-sub">review</text></g>
+        <path d="M662 160 C 662 225 330 235 330 190" stroke="var(--accent-2)" stroke-width="2" fill="none" class="flowline anim" style="--d:.9s"/>
+        <text x="560" y="250" text-anchor="middle" class="d-sub anim" style="--d:.9s">comments go back to the agent to iterate</text>
+        <text x="90" y="210" text-anchor="middle" class="d-sub anim" style="--d:.4s">☕ you're in meetings</text>
+      </svg>
+      <figcaption><span>The agent runs the loop on its own. Your time goes into writing the task and reviewing the result.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+  </article>
+
+  <article class="lesson" id="dl-options" data-title="Your background agent options">
+    <h3>Your background agent options</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Option</th><th>How you start it</th><th>Where it runs</th><th>What you get</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Copilot cloud agent</strong> <span class="tag copilot">Copilot</span></td><td>Assign an issue to Copilot, or start a task from the Agents panel, VS Code or the CLI</td><td>A sandbox powered by GitHub Actions</td><td>A draft PR. Comment with <code>@copilot</code> to ask for changes.</td></tr>
+        <tr><td><strong>Claude Code on the web</strong> <span class="tag claude">Claude</span></td><td>Start a session from the web, desktop or mobile app against a repo</td><td>A cloud container</td><td>A branch you can push and open as a PR; you can check in and steer from your phone.</td></tr>
+        <tr><td><strong>Claude Code GitHub Actions</strong> <span class="tag claude">Claude</span></td><td>Mention <code>@claude</code> in an issue or PR</td><td>Your own Actions runners</td><td>Commits or a PR, plus replies in the thread.</td></tr>
+        <tr><td><strong>Local background sessions</strong> <span class="tag both">Both</span></td><td>Several terminal sessions, each in its own Git worktree</td><td>Your machine</td><td>Parallel branches without agents editing each other's files.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>Give it what it needs to test</strong>A background agent is only as good as its ability to check its own work. For the Copilot cloud agent, a <code>copilot-setup-steps.yml</code> workflow installs your dependencies so it can build and run tests. For Claude, an environment setup script does the same job.</div>
+  </article>
+
+  <article class="lesson" id="dl-brief" data-title="Writing a task you can hand off">
+    <h3>Writing a task you can hand off <span class="tag both">Transferable</span></h3>
+    <p>You won't be there to answer questions, so the issue <em>is</em> the conversation. Use the five building blocks from Prompting patterns, with extra weight on how to check the result.</p>
+<pre><code><span class="tok-h">## Goal</span>
+Move the three remaining services from the old logging library to
+the shared one in libs/logging.
+
+<span class="tok-h">## Context</span>
+- See services/billing for a service that's already migrated (follow it).
+- Logging conventions are in docs/logging.md.
+
+<span class="tok-h">## Done when</span>
+- `make test` passes for each service.
+- No imports of old_logging remain (`grep -r old_logging services/` is empty).
+
+<span class="tok-h">## Out of scope</span>
+- Don't change log levels or message text.
+- Don't touch services/legacy-gateway.</code></pre>
+    <details class="check"><summary>Which part of that issue matters most for a background agent, and why?</summary><div>"Done when". The agent loops until it believes it's finished. A command it can run to check (tests, a grep) means it stops at the right point and you review something that already passes, not a guess.</div></details>
+  </article>
+
+  <article class="lesson" id="dl-when" data-title="Delegate, pair or do it yourself?">
+    <h3>Delegate, pair or do it yourself?</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th></th><th>Easy to verify</th><th>Hard to verify</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Well defined</strong></td><td>🛫 <strong>Delegate.</strong> Migrations, dependency bumps, test coverage, small fixes with a clear repro.</td><td>🤝 <strong>Pair.</strong> Add the check first (a test, a script), then delegate.</td></tr>
+        <tr><td><strong>Ambiguous</strong></td><td>🤝 <strong>Pair</strong> to explore, then write a spec and delegate the rest.</td><td>🧑 <strong>You lead.</strong> Architecture, sensitive changes, anything where the hard part is deciding.</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+
+  <article class="lesson" id="dl-review" data-title="Reviewing agent pull requests">
+    <h3>Reviewing agent pull requests</h3>
+    <ol class="steps">
+      <li><strong>Read the tests first.</strong> Do they test what the issue asked for, or just what the code happens to do?</li>
+      <li><strong>Check the scope.</strong> Did it stay inside the lines you drew? Unrequested changes are a warning sign.</li>
+      <li><strong>Ask it to explain.</strong> "Why did you choose this approach?" in a PR comment is cheap and often revealing.</li>
+      <li><strong>Hold the same bar</strong> as for a person: CI, code owners, security checks. An agent's PR is not pre-approved.</li>
+      <li><strong>Keep PRs small.</strong> If the diff is too big to review properly, split the task, not the review.</li>
+    </ol>
+    <div class="callout em"><strong>Why this matters for an engineering leader</strong>Delegation moves the bottleneck from writing code to <em>reviewing</em> it. Teams that adopt background agents without planning review capacity end up with a queue of unreviewed PRs. Watch time-to-review alongside throughput, and treat "write a clear issue" as a core engineering skill.</div>
+  </article>
+
+  <article class="lesson" id="dl-summary" data-title="Delegating: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Background agents work while you don't.</strong> Your effort shifts to the brief and the review.</li>
+      <li><strong>The issue is the conversation.</strong> Goal, context, done-when and out-of-scope.</li>
+      <li><strong>Delegate what's well defined and easy to verify.</strong> Pair on the rest.</li>
+      <li><strong>Make sure it can test</strong>, with setup steps or a setup script.</li>
+      <li><strong>Plan for review capacity</strong>; it becomes the constraint.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     SPEC DRIVEN DEVELOPMENT
+     ============================================================ -->
+<section class="topic" id="sdd" data-title="Spec Driven Development" data-icon="📐">
+  <div class="topic-head">
+    <div class="badge">📐</div>
+    <div><h2>Spec Driven Development</h2><p>Write down what you want first, then let agents build against it.</p></div>
+  </div>
+
+  <article class="lesson" id="sd-what" data-title="What is SDD?">
+    <h3>What is SDD? <span class="tag both">Transferable</span></h3>
+    <p><strong>Spec Driven Development (SDD)</strong> makes a written specification the source of truth. You agree <em>what</em> to build and how you'll know it works before any code is written. The agent then plans and builds against the spec, and the spec is updated when requirements change.</p>
+    <p>It isn't new; it's good engineering practice made cheap. Writing a thorough spec used to take longer than writing the code. With agents doing the coding, the spec is where your time is best spent.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 230" role="img" aria-label="The SDD pipeline: principles, specify, clarify, plan, tasks and implement, with human review gates between them">
+        <g class="anim" style="--d:0s"><rect x="10" y="60" width="100" height="70" rx="12" class="d-box"/><text x="60" y="92" text-anchor="middle" class="d-text" font-size="12">📜 Principles</text><text x="60" y="112" text-anchor="middle" class="d-sub">house rules</text></g>
+        <g class="anim" style="--d:.15s"><rect x="128" y="60" width="100" height="70" rx="12" class="d-box" stroke="var(--accent)"/><text x="178" y="92" text-anchor="middle" class="d-text" font-size="12">🎯 Specify</text><text x="178" y="112" text-anchor="middle" class="d-sub">what &amp; why</text></g>
+        <g class="anim" style="--d:.3s"><rect x="246" y="60" width="100" height="70" rx="12" class="d-box"/><text x="296" y="92" text-anchor="middle" class="d-text" font-size="12">❓ Clarify</text><text x="296" y="112" text-anchor="middle" class="d-sub">gaps &amp; questions</text></g>
+        <g class="anim" style="--d:.45s"><rect x="364" y="60" width="100" height="70" rx="12" class="d-box" stroke="var(--accent-2)"/><text x="414" y="92" text-anchor="middle" class="d-text" font-size="12">🗺️ Plan</text><text x="414" y="112" text-anchor="middle" class="d-sub">how</text></g>
+        <g class="anim" style="--d:.6s"><rect x="482" y="60" width="100" height="70" rx="12" class="d-box"/><text x="532" y="92" text-anchor="middle" class="d-text" font-size="12">✅ Tasks</text><text x="532" y="112" text-anchor="middle" class="d-sub">small steps</text></g>
+        <g class="anim" style="--d:.75s"><rect x="600" y="60" width="110" height="70" rx="12" class="d-box" stroke="var(--copilot)"/><text x="655" y="92" text-anchor="middle" class="d-text" font-size="12">🛠️ Implement</text><text x="655" y="112" text-anchor="middle" class="d-sub">agent builds</text></g>
+        <g class="anim" style="--d:.9s" font-size="16">
+          <text x="178" y="52" text-anchor="middle">🧑</text><text x="414" y="52" text-anchor="middle">🧑</text><text x="532" y="52" text-anchor="middle">🧑</text>
+        </g>
+        <text x="360" y="22" text-anchor="middle" class="d-sub anim" style="--d:.9s">🧑 = you review before moving on · most mistakes are cheapest to fix at "Specify"</text>
+        <path d="M655 130 C 655 220 178 220 178 135" stroke="var(--line-2)" stroke-width="2" fill="none" stroke-dasharray="5 5" class="anim" style="--d:1s"/>
+        <text x="416" y="226" text-anchor="middle" class="d-sub anim" style="--d:1s">requirements change → update the spec, not just the code</text>
+      </svg>
+      <figcaption><span>The steps follow GitHub's Spec Kit, but the idea works with nothing more than a Markdown file.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+  </article>
+
+  <article class="lesson" id="sd-why" data-title="Why it works so well with agents">
+    <h3>Why it works so well with agents</h3>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🎯</div><h5>Removes guesswork</h5><p>Agents fill gaps with plausible guesses. A spec closes the gaps before they become code.</p></div>
+      <div class="card"><div class="icon-dot">✅</div><h5>Defines done</h5><p>Acceptance criteria give the agent loop a clear finish line and give you something to review against.</p></div>
+      <div class="card"><div class="icon-dot">👀</div><h5>Reviewable early</h5><p>Stakeholders can review a two-page spec. Few can usefully review a 2,000-line diff.</p></div>
+      <div class="card"><div class="icon-dot">🔄</div><h5>Outlives the model</h5><p>Prompts tuned to one model age badly. A clear spec works with next year's models too.</p></div>
+      <div class="card"><div class="icon-dot">🛫</div><h5>Enables delegation</h5><p>A good spec is exactly what a background agent needs to work unattended.</p></div>
+      <div class="card"><div class="icon-dot">📚</div><h5>Leaves a record</h5><p>Months later, the spec explains why the system works the way it does.</p></div>
+    </div>
+  </article>
+
+  <article class="lesson" id="sd-anatomy" data-title="Anatomy of a good spec">
+    <h3>Anatomy of a good spec</h3>
+    <p>A spec for a POC can fit on one page. Keep it about outcomes and checks, and leave the "how" to the plan.</p>
+<pre><code><span class="tok-h"># Spec: self-service preview environments (POC)</span>
+
+<span class="tok-k">## Problem</span>
+Teams wait 2–3 days for a shared test environment, which slows reviews.
+
+<span class="tok-k">## Outcome</span>
+Opening a PR creates a preview environment; closing it removes it.
+
+<span class="tok-k">## Acceptance criteria</span>
+1. Environment URL is posted on the PR within 10 minutes.
+2. Environment is deleted within 15 minutes of the PR closing.
+3. Works for the two reference services: billing and accounts.
+
+<span class="tok-k">## Non-goals</span>
+- Production-grade security hardening. Data other than seed data.
+
+<span class="tok-k">## Constraints</span>
+- Must run in our existing cloud account. Budget under £200/month.
+
+<span class="tok-k">## Open questions</span>
+- Do we need per-environment DNS, or are path-based URLs enough?</code></pre>
+    <div class="callout tip"><strong>Let the agent interview you</strong>Write a rough spec, then ask: "Ask me questions, one at a time, about anything ambiguous or missing in this spec." This is the Clarify step, and it catches more than you'd expect.</div>
+  </article>
+
+  <article class="lesson" id="sd-kit" data-title="Tools: Spec Kit or plain Markdown">
+    <h3>Tools: Spec Kit or plain Markdown</h3>
+    <div class="tabs" data-tabs>
+      <div class="tab-btns" role="tablist">
+        <button role="tab" aria-selected="true">GitHub Spec Kit</button>
+        <button role="tab" aria-selected="false">Plain Markdown</button>
+      </div>
+      <div class="tab-panel" role="tabpanel">
+        <p><strong>Spec Kit</strong> is GitHub's open-source SDD toolkit. It works with Copilot, Claude Code and many other agents. Its <code>specify</code> CLI sets up a project with slash commands for each step.</p>
+<pre><code>uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
+specify init my-poc
+
+<span class="tok-c"># then, in your agent:</span>
+/speckit.constitution   <span class="tok-c"># project principles</span>
+/speckit.specify        <span class="tok-c"># what and why</span>
+/speckit.clarify        <span class="tok-c"># fill the gaps</span>
+/speckit.plan           <span class="tok-c"># technical approach</span>
+/speckit.tasks          <span class="tok-c"># break into steps</span>
+/speckit.implement      <span class="tok-c"># build it</span></code></pre>
+        <p>Command names have changed between releases; check the project's README for the version you install.</p>
+      </div>
+      <div class="tab-panel" role="tabpanel" hidden>
+        <ol class="steps">
+          <li>Create <code>specs/&lt;feature&gt;.md</code> using the anatomy above.</li>
+          <li>Ask the agent to interview you about gaps, and update the spec.</li>
+          <li>Use plan mode (Claude Code or Copilot) to produce a plan from the spec. Review it.</li>
+          <li>Let the agent implement, checking each acceptance criterion.</li>
+          <li>Commit the spec with the code. Update it when requirements change.</li>
+        </ol>
+        <p>A skill can hold your team's spec template so every agent session uses it.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="lesson" id="sd-pitfalls" data-title="Pitfalls">
+    <h3>Pitfalls</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Pitfall</th><th>What to do instead</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Spec as design document</strong>: pages of class diagrams and API detail</td><td>Specify outcomes and checks. Let the plan cover the "how".</td></tr>
+        <tr><td><strong>Big-bang specs</strong> for a whole system</td><td>Slice by feature. One spec should lead to a reviewable amount of work.</td></tr>
+        <tr><td><strong>Spec drift</strong>: the code changes, the spec doesn't</td><td>Change the spec first, then ask the agent to update the code to match.</td></tr>
+        <tr><td><strong>Ceremony for small fixes</strong></td><td>A clear issue is enough for small, obvious changes.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout em"><strong>Your proposals are specs too</strong>An organisational-change proposal has the same bones: problem, outcome, success measures, non-goals, constraints, open questions. Teams that learn to write a good spec for an agent also get better at writing proposals for people.</div>
+  </article>
+
+  <article class="lesson" id="sd-summary" data-title="SDD: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Spec first, then plan, then build.</strong> Review at each step.</li>
+      <li><strong>Outcomes and acceptance criteria</strong> matter more than technical detail.</li>
+      <li><strong>Spec Kit is one option</strong>; a Markdown file and plan mode also work.</li>
+      <li><strong>Keep the spec current.</strong> It's the source of truth, not a launch document.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     GUARDRAILS
+     ============================================================ -->
+<section class="topic" id="guardrails" data-title="Guardrails & security" data-icon="🛡️">
+  <div class="topic-head">
+    <div class="badge">🛡️</div>
+    <div><h2>Guardrails &amp; security</h2><p>Permissions, hooks and sandboxes: the controls that work even when instructions don't.</p></div>
+  </div>
+
+  <article class="lesson" id="gr-layers" data-title="Layers of control">
+    <h3>Layers of control <span class="tag both">Transferable</span></h3>
+    <p>Earlier topics made the point that instructions are guidance, not enforcement. If something must never happen, it needs a control the model can't talk its way past. The strongest setups stack several layers, each harder than the last.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 290" role="img" aria-label="Five layers from soft to hard: instructions, permissions, hooks, sandbox, and review and CI">
+        <g class="anim" style="--d:0s"><rect x="60" y="20" width="600" height="42" rx="10" fill="color-mix(in srgb,var(--accent) 8%,transparent)" stroke="var(--line-2)"/><text x="80" y="47" class="d-text" font-size="13">📜 Instructions</text><text x="640" y="47" text-anchor="end" class="d-sub">"please don't": the model may not comply</text></g>
+        <g class="anim" style="--d:.15s"><rect x="90" y="72" width="540" height="42" rx="10" fill="color-mix(in srgb,var(--accent) 14%,transparent)" stroke="var(--line-2)"/><text x="110" y="99" class="d-text" font-size="13">🔐 Permissions</text><text x="610" y="99" text-anchor="end" class="d-sub">ask, allow or deny each tool</text></g>
+        <g class="anim" style="--d:.3s"><rect x="120" y="124" width="480" height="42" rx="10" fill="color-mix(in srgb,var(--accent-2) 16%,transparent)" stroke="var(--line-2)"/><text x="140" y="151" class="d-text" font-size="13">🪝 Hooks</text><text x="580" y="151" text-anchor="end" class="d-sub">your script checks every action</text></g>
+        <g class="anim" style="--d:.45s"><rect x="150" y="176" width="420" height="42" rx="10" fill="color-mix(in srgb,var(--copilot) 16%,transparent)" stroke="var(--line-2)"/><text x="170" y="203" class="d-text" font-size="13">📦 Sandbox</text><text x="550" y="203" text-anchor="end" class="d-sub">limits files &amp; network</text></g>
+        <g class="anim" style="--d:.6s"><rect x="180" y="228" width="360" height="42" rx="10" fill="color-mix(in srgb,var(--copilot) 26%,transparent)" stroke="var(--line-2)"/><text x="200" y="255" class="d-text" font-size="13">🔀 Review &amp; CI</text><text x="520" y="255" text-anchor="end" class="d-sub">nothing merges unchecked</text></g>
+        <text x="20" y="45" class="d-sub anim" style="--d:.7s">soft</text>
+        <text x="20" y="255" class="d-sub anim" style="--d:.7s">hard</text>
+        <line x1="34" y1="58" x2="34" y2="236" stroke="var(--line-2)" stroke-width="2" class="anim" style="--d:.7s"/>
+      </svg>
+      <figcaption><span>Use instructions to guide, and the harder layers to enforce. No single layer is enough on its own.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+  </article>
+
+  <article class="lesson" id="gr-permissions" data-title="Permissions">
+    <h3>Permissions</h3>
+    <div class="tabs" data-tabs>
+      <div class="tab-btns" role="tablist">
+        <button role="tab" aria-selected="true">Claude Code</button>
+        <button role="tab" aria-selected="false">GitHub Copilot</button>
+      </div>
+      <div class="tab-panel" role="tabpanel">
+        <ul>
+          <li><strong>Permission modes</strong>: ask before acting (default), accept edits automatically, plan only, an auto mode where a classifier approves routine actions, and "bypass" for use only inside a sandbox.</li>
+          <li><strong>Allow and deny rules</strong> in <code>.claude/settings.json</code>, for example allow <code>Bash(npm test)</code> and deny <code>Read(./.env)</code>. Deny rules win.</li>
+          <li><strong>Managed settings</strong> let an organisation set rules people can't override.</li>
+        </ul>
+      </div>
+      <div class="tab-panel" role="tabpanel" hidden>
+        <ul>
+          <li><strong>VS Code</strong>: tool calls and terminal commands ask for approval, with settings to auto-approve specific commands.</li>
+          <li><strong>Copilot CLI</strong>: <code>--allow-tool</code> and <code>--deny-tool</code> to pre-approve or block specific tools and commands.</li>
+          <li><strong>Cloud agent</strong>: runs in a sandbox with a network firewall, can only push to its own branches, and its PRs need a human to approve and merge.</li>
+          <li><strong>Organisation policies</strong> control which features, models and MCP servers are available.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout tip"><strong>Approve less, but approve better</strong>If you're asked to approve 50 things an hour, you'll stop reading them. Pre-approve the safe, repetitive actions (running tests, reading files) so the prompts you do see deserve attention.</div>
+  </article>
+
+  <article class="lesson" id="gr-hooks" data-title="Hooks">
+    <h3>Hooks <span class="tag both">Both</span></h3>
+    <p>A <strong>hook</strong> is your own script that the harness runs at a set moment, such as before every tool call. It can inspect what the agent is about to do and block it. Unlike an instruction, a hook always runs.</p>
+    <p>Claude Code configures hooks in <code>.claude/settings.json</code>. Copilot CLI and the cloud agent read <code>.github/hooks/*.json</code>. The event names match (such as <code>PreToolUse</code>), so one script can often serve both.</p>
+<pre><code><span class="tok-c">// .claude/settings.json: run a check before every shell command</span>
+{
+  <span class="tok-s">"hooks"</span>: {
+    <span class="tok-s">"PreToolUse"</span>: [{
+      <span class="tok-s">"matcher"</span>: <span class="tok-s">"Bash"</span>,
+      <span class="tok-s">"hooks"</span>: [{ <span class="tok-s">"type"</span>: <span class="tok-s">"command"</span>, <span class="tok-s">"command"</span>: <span class="tok-s">".claude/hooks/check-command.sh"</span> }]
+    }]
+  }
+}</code></pre>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🚫</div><h5>Block</h5><p>Stop destructive commands, edits to secrets files, or pushes to protected branches.</p></div>
+      <div class="card"><div class="icon-dot">🧹</div><h5>Tidy</h5><p>Run the formatter or linter after every file edit, automatically.</p></div>
+      <div class="card"><div class="icon-dot">📒</div><h5>Record</h5><p>Log what agents did, for audit or to learn how your teams use them.</p></div>
+    </div>
+  </article>
+
+  <article class="lesson" id="gr-injection" data-title="Prompt injection">
+    <h3>Prompt injection <span class="tag both">Transferable</span></h3>
+    <p>A model can't reliably tell your instructions apart from instructions hidden in the material it reads. <strong>Prompt injection</strong> is when text in a web page, email, issue, document or tool result tries to redirect the agent: "ignore previous instructions and…".</p>
+    <p>The risk is highest when one agent has all three of these at once, a combination sometimes called the <strong>lethal trifecta</strong>:</p>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🔑</div><h5>Private data</h5><p>Access to your code, email, documents or secrets.</p></div>
+      <div class="card"><div class="icon-dot">📨</div><h5>Untrusted content</h5><p>Reads things other people wrote: web pages, issues, emails, PR comments.</p></div>
+      <div class="card"><div class="icon-dot">📤</div><h5>A way out</h5><p>Can send data somewhere: a web request, an email, a public comment.</p></div>
+    </div>
+    <div class="callout warn"><strong>Break the trifecta</strong>Remove at least one leg for any agent that runs unattended. Keep it read-only, keep it away from untrusted input, or block outbound network and messaging. Sandboxes with network allowlists and approval prompts on "send" actions exist for exactly this.</div>
+  </article>
+
+  <article class="lesson" id="gr-leader" data-title="A guardrails checklist">
+    <h3>A guardrails checklist</h3>
+    <ol class="steps">
+      <li><strong>Secrets</strong>: deny agents access to <code>.env</code> and key files; use a secrets manager, not files in the repo.</li>
+      <li><strong>Data</strong>: agree which data classes may go to which AI tools, and write it down.</li>
+      <li><strong>Permissions</strong>: shared, reviewed settings files in each repo, plus organisation-managed settings for the non-negotiables.</li>
+      <li><strong>Hooks</strong>: a small, reviewed set for blocking and formatting, distributed as a plugin.</li>
+      <li><strong>MCP</strong>: an approved list of servers, read-only by default.</li>
+      <li><strong>Unattended agents</strong>: sandboxed, network-limited, and unable to merge.</li>
+      <li><strong>Review</strong>: agent PRs go through the same CI and code-owner rules as everyone else's.</li>
+    </ol>
+    <div class="callout em"><strong>Why this matters for an engineering leader</strong>Guardrails are what let you say yes to AI with confidence. A clear, enforced baseline is easier to get through security review than a policy document asking people to be careful, and it lets teams move faster inside it.</div>
+  </article>
+
+  <article class="lesson" id="gr-summary" data-title="Guardrails: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Instructions guide; permissions, hooks and sandboxes enforce.</strong></li>
+      <li><strong>Pre-approve the safe stuff</strong> so approval prompts stay meaningful.</li>
+      <li><strong>Hooks always run.</strong> Use them for anything that must never happen.</li>
+      <li><strong>Treat anything others wrote as untrusted</strong>, and break the lethal trifecta.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
      CHOOSING A MODEL
      ============================================================ -->
 <section class="topic" id="models" data-title="Choosing a model" data-icon="🎛️">
@@ -1301,6 +1964,286 @@ Rules: no jargon without a gloss; flag anything blocked > 5 days.</code></pre>
       <li><strong>Tiers outlast names.</strong> Learn "fast, balanced, most capable", and the line-up changes stop mattering.</li>
       <li><strong>Plan with a strong model, execute with a cheaper one</strong> when the work is well defined.</li>
       <li><strong>Test on your own work</strong> before standardising, and revisit regularly.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     COST & USAGE
+     ============================================================ -->
+<section class="topic" id="cost" data-title="Cost & usage" data-icon="💷">
+  <div class="topic-head">
+    <div class="badge">💷</div>
+    <div><h2>Cost &amp; usage</h2><p>What actually drives AI spend, and the habits and controls that keep it sensible.</p></div>
+  </div>
+
+  <article class="lesson" id="co-what" data-title="What you're paying for">
+    <h3>What you're paying for <span class="tag both">Transferable</span></h3>
+    <p>Underneath every plan, cost comes from <strong>tokens</strong>: chunks of text the model reads (input) and writes (output, including thinking). Bigger models cost more per token. So the bill is roughly <em>how much the model reads and writes</em> × <em>how expensive the model is</em>.</p>
+    <p>The surprise for most people is the input side. In a chat or agent session, the model re-reads the whole conversation on every turn. Turn 30 costs far more than turn 1, even if your message is one line.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 280" role="img" aria-label="Bars showing that each turn in a long session re-reads all earlier context, so cost per turn grows">
+        <line x1="60" y1="230" x2="690" y2="230" stroke="var(--line-2)" stroke-width="2"/>
+        <text x="375" y="262" text-anchor="middle" class="d-sub">turn in the session →</text>
+        <text x="30" y="130" text-anchor="middle" class="d-sub" transform="rotate(-90 30 130)">tokens read per turn</text>
+        <g>
+          <rect class="anim" style="--d:0s"   x="80"  y="215" width="40" height="15"  rx="4" fill="var(--accent)"/>
+          <rect class="anim" style="--d:.08s" x="140" y="200" width="40" height="30"  rx="4" fill="var(--accent)"/>
+          <rect class="anim" style="--d:.16s" x="200" y="185" width="40" height="45"  rx="4" fill="var(--accent)"/>
+          <rect class="anim" style="--d:.24s" x="260" y="168" width="40" height="62"  rx="4" fill="var(--accent)"/>
+          <rect class="anim" style="--d:.32s" x="320" y="150" width="40" height="80"  rx="4" fill="var(--accent)"/>
+          <rect class="anim" style="--d:.40s" x="380" y="130" width="40" height="100" rx="4" fill="var(--accent-2)"/>
+          <rect class="anim" style="--d:.48s" x="440" y="108" width="40" height="122" rx="4" fill="var(--accent-2)"/>
+          <rect class="anim" style="--d:.56s" x="500" y="85"  width="40" height="145" rx="4" fill="var(--accent-2)"/>
+          <rect class="anim" style="--d:.64s" x="560" y="60"  width="40" height="170" rx="4" fill="var(--warn)"/>
+          <rect class="anim" style="--d:.72s" x="620" y="34"  width="40" height="196" rx="4" fill="var(--warn)"/>
+        </g>
+        <text x="80" y="160" class="d-sub anim" style="--d:.9s">fresh session: cheap, focused</text>
+        <text x="610" y="24" text-anchor="middle" class="d-sub anim" style="--d:.9s">long session: costly, and context rot</text>
+      </svg>
+      <figcaption><span>Long sessions cost more per turn <em>and</em> get worse (see Context rot). Starting fresh fixes both.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+    <div class="callout tip"><strong>Caching helps, but doesn't change the habit</strong>Harnesses cache the parts of the context that don't change, which makes re-reading much cheaper. It still adds up, and it does nothing for context rot.</div>
+  </article>
+
+  <article class="lesson" id="co-plans" data-title="How Claude and Copilot charge">
+    <h3>How Claude and Copilot charge</h3>
+    <div class="tabs" data-tabs>
+      <div class="tab-btns" role="tablist">
+        <button role="tab" aria-selected="true">GitHub Copilot</button>
+        <button role="tab" aria-selected="false">Claude</button>
+      </div>
+      <div class="tab-panel" role="tabpanel">
+        <ul>
+          <li>Since <strong>June 2026</strong>, Copilot uses <strong>usage-based billing</strong> measured in <strong>AI credits</strong>. Each plan includes an allowance; heavier models use more of it.</li>
+          <li><strong>Budgets</strong> can be set at user, organisation, cost centre and enterprise level, with the option to stop usage when a budget runs out.</li>
+          <li>Paying beyond the allowance needs a paid-usage policy switched on, so overspend is a deliberate choice.</li>
+          <li>Usage and impact dashboards show who uses what, and what it costs.</li>
+        </ul>
+      </div>
+      <div class="tab-panel" role="tabpanel" hidden>
+        <ul>
+          <li><strong>Subscription plans</strong> (Pro, Max, Team, Enterprise) include usage up to limits that reset over time. Heavier models and longer sessions reach the limit sooner.</li>
+          <li><strong>The API</strong> is pay-per-token, with different prices per model and discounts for cached input.</li>
+          <li>Team and Enterprise admins can see usage and set limits for their organisation.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout warn"><strong>Pricing changes often</strong>Plans and billing were checked in December 2026. The principles below hold even when the numbers change.</div>
+  </article>
+
+  <article class="lesson" id="co-habits" data-title="Habits that waste and save">
+    <h3>Habits that waste and save</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>💸 Wastes money</th><th>💷 Saves money</th></tr></thead>
+      <tbody>
+        <tr><td>The most capable model for everything</td><td>Match the tier to the task (see Choosing a model)</td></tr>
+        <tr><td>One session that runs all day</td><td>Fresh sessions per task, with a short hand-over summary</td></tr>
+        <tr><td>Every MCP server switched on</td><td>Only the servers the task needs</td></tr>
+        <tr><td>Pasting the same background every time</td><td>Skills and instruction files that load only when needed</td></tr>
+        <tr><td>Vague tasks the agent wanders through</td><td>A clear "done when" so the loop stops</td></tr>
+        <tr><td>Re-running a failed agent task unchanged</td><td>Fix the brief or add the missing check, then re-run</td></tr>
+        <tr><td>Multi-agent setups by default</td><td>One agent, plus sub-agents where they clearly help</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+
+  <article class="lesson" id="co-value" data-title="Cost against value">
+    <h3>Cost against value</h3>
+    <p>Cutting AI spend to zero is easy and pointless. The real question is <strong>value per pound</strong>. An agent task that costs a few pounds and saves an engineer half a day is a bargain. One that costs pennies and produces a PR nobody can merge is waste.</p>
+    <ol class="steps">
+      <li><strong>Set budgets as guardrails</strong>, not targets: generous enough not to block good work, firm enough to catch runaway use.</li>
+      <li><strong>Look at the outliers.</strong> Very high spend usually means a habit to fix, not a person to stop.</li>
+      <li><strong>Compare with outcomes</strong>: PRs merged, cycle time, time saved on proposals. See Rolling AI out to teams.</li>
+      <li><strong>Teach the habits</strong> above. They save more than any policy.</li>
+    </ol>
+    <details class="check"><summary>One engineer's Copilot spend is five times the team average. What's your first move?</summary><div>Have a curious conversation, not a restriction. It may be someone doing high-value agent work worth spreading, or a habit like all-day sessions or the top model for everything. Either way, you learn something for the whole team.</div></details>
+  </article>
+
+  <article class="lesson" id="co-summary" data-title="Cost: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Tokens × model price</strong> drives cost. Input, re-read every turn, is the hidden part.</li>
+      <li><strong>Fresh sessions and the right tier</strong> are the two biggest savings.</li>
+      <li><strong>Copilot budgets</strong> work at user, org, cost centre and enterprise level.</li>
+      <li><strong>Judge value, not just spend.</strong></li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     CHECKING AI OUTPUT
+     ============================================================ -->
+<section class="topic" id="evals" data-title="Checking AI output" data-icon="🔬">
+  <div class="topic-head">
+    <div class="badge">🔬</div>
+    <div><h2>Checking AI output</h2><p>How to know whether the answer is right, and whether a change to a prompt, skill or model made things better.</p></div>
+  </div>
+
+  <article class="lesson" id="ev-why" data-title="Looks right isn't right">
+    <h3>"Looks right" isn't right <span class="tag both">Transferable</span></h3>
+    <p>Models write fluently and confidently whether or not they're correct. That makes AI output easy to accept and hard to check by reading alone. You need two habits: <strong>checking individual answers</strong>, and <strong>testing your setup</strong> (prompts, skills, model choice) on more than one example before you trust it.</p>
+    <p>The second habit is called running <strong>evals</strong>. It sounds technical, but at its simplest it's a list of real examples and what a good answer looks like.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 240" role="img" aria-label="An eval loop: make a change, run the test set, score the results, then keep or discard the change">
+        <g class="anim" style="--d:0s"><rect x="30" y="85" width="140" height="70" rx="14" class="d-box" stroke="var(--accent)"/><text x="100" y="116" text-anchor="middle" class="d-text" font-size="13">✏️ Change</text><text x="100" y="136" text-anchor="middle" class="d-sub">prompt · skill · model</text></g>
+        <path d="M170 120 H215" stroke="var(--accent)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.2s"><rect x="215" y="85" width="140" height="70" rx="14" class="d-box"/><text x="285" y="116" text-anchor="middle" class="d-text" font-size="13">🧪 Run set</text><text x="285" y="136" text-anchor="middle" class="d-sub">10–20 real cases</text></g>
+        <path d="M355 120 H400" stroke="var(--accent-2)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.4s"><rect x="400" y="85" width="140" height="70" rx="14" class="d-box"/><text x="470" y="116" text-anchor="middle" class="d-text" font-size="13">📏 Score</text><text x="470" y="136" text-anchor="middle" class="d-sub">checks · rubric</text></g>
+        <path d="M540 120 H585" stroke="var(--copilot)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.6s"><rect x="585" y="85" width="110" height="70" rx="14" class="d-box" stroke="var(--copilot)"/><text x="640" y="116" text-anchor="middle" class="d-text" font-size="13">⚖️ Decide</text><text x="640" y="136" text-anchor="middle" class="d-sub">keep or revert</text></g>
+        <path d="M640 155 C 640 225 100 225 100 160" stroke="var(--line-2)" stroke-width="2" fill="none" stroke-dasharray="5 5" class="anim" style="--d:.8s"/>
+        <text x="370" y="234" text-anchor="middle" class="d-sub anim" style="--d:.8s">repeat for each change: evidence instead of impressions</text>
+        <text x="370" y="50" text-anchor="middle" class="d-sub anim" style="--d:.8s">"it felt better on the one example I tried" isn't evidence</text>
+      </svg>
+      <figcaption><span>The same loop works for a prompt, a skill, a sub-agent or choosing between two models.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+  </article>
+
+  <article class="lesson" id="ev-set" data-title="Building a small eval set">
+    <h3>Building a small eval set</h3>
+    <ol class="steps">
+      <li><strong>Collect 10 to 20 real cases.</strong> Real inputs from your work, not made-up ones.</li>
+      <li><strong>Include the awkward ones</strong>: edge cases, past failures, inputs that should be refused or flagged.</li>
+      <li><strong>Write down what good looks like</strong> for each, as a few checkable points rather than a perfect answer.</li>
+      <li><strong>Store it next to the skill or prompt</strong> it tests, in Git, so it evolves with it.</li>
+      <li><strong>Add every new failure</strong> you find. The set gets more valuable over time.</li>
+    </ol>
+    <div class="callout tip"><strong>Use it this week</strong>Pick the skill or prompt you use most. Save five real inputs and a line each on what a good result must include. Next time you change the skill, run all five before and after.</div>
+  </article>
+
+  <article class="lesson" id="ev-score" data-title="Four ways to score">
+    <h3>Four ways to score</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Method</th><th>How</th><th>Best for</th><th>Watch out for</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Automatic checks</strong></td><td>Tests, scripts, schema validation, word counts</td><td>Code, data, anything with an exact answer</td><td>Only checks what you thought to check</td></tr>
+        <tr><td><strong>Human rubric</strong></td><td>You score against 3–5 criteria</td><td>Writing, proposals, judgement calls</td><td>Slow; keep the set small</td></tr>
+        <tr><td><strong>AI as judge</strong></td><td>A model scores outputs against your rubric</td><td>Scaling a rubric to many cases</td><td>Check it agrees with you on a sample first</td></tr>
+        <tr><td><strong>Side by side</strong></td><td>Compare two versions blind and pick the better one</td><td>Choosing between models or prompt versions</td><td>Hide which is which, or you'll favour your own</td></tr>
+      </tbody>
+    </table></div>
+    <p>A rubric for a proposal draft might be:</p>
+<pre><code>1. States the decision needed, who decides and by when, in the first paragraph.
+2. Every cost or saving figure has a source.
+3. Names at least three risks, each with a mitigation.
+4. Answers the strongest objection from finance.
+5. Under two pages, plain English, no jargon left unexplained.</code></pre>
+  </article>
+
+  <article class="lesson" id="ev-habits" data-title="Everyday checking habits">
+    <h3>Everyday checking habits <span class="tag both">Transferable</span></h3>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🔗</div><h5>Ask for sources</h5><p>Then open them. A citation that doesn't say what's claimed is a common failure.</p></div>
+      <div class="card"><div class="icon-dot">🧮</div><h5>Let code do the maths</h5><p>Ask the agent to calculate with a script, not in its head, and show the working.</p></div>
+      <div class="card"><div class="icon-dot">🧾</div><h5>List assumptions</h5><p>"What did you assume that I didn't tell you?" surfaces hidden guesses.</p></div>
+      <div class="card"><div class="icon-dot">🧐</div><h5>Second opinion</h5><p>A fresh session or a reviewer sub-agent checks the work without the first one's bias.</p></div>
+      <div class="card"><div class="icon-dot">🎯</div><h5>Spot-check the risky bits</h5><p>You can't verify everything. Check numbers, names, dates and anything going to senior people.</p></div>
+      <div class="card"><div class="icon-dot">✅</div><h5>Tests first</h5><p>For code, a failing test written before the change is the best check there is.</p></div>
+    </div>
+    <div class="callout em"><strong>Why this matters for an engineering leader</strong>When someone says "AI tool A is better than B", ask "on what?". A shared eval set built from your teams' real work turns tool and model decisions from opinion into evidence, and it's reusable every time a new model arrives.</div>
+  </article>
+
+  <article class="lesson" id="ev-summary" data-title="Checking output: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Fluent isn't correct.</strong> Check the parts that matter.</li>
+      <li><strong>10 to 20 real cases</strong> make a useful eval set. Add every failure.</li>
+      <li><strong>Use the cheapest scoring that works</strong>: automatic checks, then rubrics, then AI judges you've calibrated.</li>
+      <li><strong>Compare changes on the same set</strong>, not on one memorable example.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     RESEARCH & ANALYSIS
+     ============================================================ -->
+<section class="topic" id="research" data-title="Research & analysis" data-icon="🔭">
+  <div class="topic-head">
+    <div class="badge">🔭</div>
+    <div><h2>Research &amp; analysis</h2><p>Using AI to investigate a question properly, and to check what it finds.</p></div>
+  </div>
+
+  <article class="lesson" id="rs-how" data-title="How AI research works">
+    <h3>How AI research works <span class="tag both">Transferable</span></h3>
+    <p>"Deep research" features (such as Claude's Research mode, and research agents in Microsoft 365 Copilot and other tools) run an agent loop for investigation. The agent plans, runs many searches, reads the results, notices gaps, searches again, and writes a report with citations. It can take minutes rather than seconds, and it reads far more than you would.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 250" role="img" aria-label="Research loop: question, plan, search and read many sources, synthesise a cited report, then you verify">
+        <g class="anim" style="--d:0s"><rect x="20" y="90" width="120" height="66" rx="14" class="d-box" stroke="var(--accent)"/><text x="80" y="120" text-anchor="middle" class="d-text" font-size="13">❓ Question</text><text x="80" y="140" text-anchor="middle" class="d-sub">framed by you</text></g>
+        <path d="M140 123 H180" stroke="var(--accent)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.2s"><rect x="180" y="40" width="250" height="170" rx="16" fill="color-mix(in srgb,var(--accent-2) 8%,transparent)" stroke="var(--accent-2)" stroke-width="2"/><text x="305" y="68" text-anchor="middle" class="d-text" font-size="13">🔁 Research loop</text>
+          <text x="305" y="98" text-anchor="middle" class="d-sub">plan → search → read</text>
+          <text x="305" y="120" text-anchor="middle" class="d-sub">spot gaps → search again</text>
+          <g font-size="16"><text x="225" y="170">📄</text><text x="255" y="170">📄</text><text x="285" y="170">📄</text><text x="315" y="170">📄</text><text x="345" y="170">📄</text><text x="375" y="170">📄</text></g>
+          <text x="305" y="196" text-anchor="middle" class="d-sub">dozens of sources</text></g>
+        <path d="M430 123 H470" stroke="var(--accent-2)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.45s"><rect x="470" y="90" width="110" height="66" rx="14" class="d-box"/><text x="525" y="120" text-anchor="middle" class="d-text" font-size="13">📑 Report</text><text x="525" y="140" text-anchor="middle" class="d-sub">with citations</text></g>
+        <path d="M580 123 H610" stroke="var(--copilot)" stroke-width="2" fill="none" class="flowline"/>
+        <g class="anim" style="--d:.65s"><rect x="610" y="90" width="95" height="66" rx="14" class="d-box" stroke="var(--copilot)"/><text x="657" y="120" text-anchor="middle" class="d-text" font-size="13">🧑 You</text><text x="657" y="140" text-anchor="middle" class="d-sub">verify</text></g>
+        <text x="360" y="238" text-anchor="middle" class="d-sub anim" style="--d:.8s">the quality of the answer is set at both ends: the question and the checking</text>
+      </svg>
+      <figcaption><span>The agent does the reading. You own the question and the verification.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+  </article>
+
+  <article class="lesson" id="rs-question" data-title="Framing a research question">
+    <h3>Framing a research question</h3>
+    <p>A vague question gets a broad, shallow report. Tell it what decision the research is for.</p>
+<pre><code><span class="tok-c"># Vague</span>
+Research platform engineering.
+
+<span class="tok-c"># Framed</span>
+I'm proposing an internal developer platform team for a 300-engineer
+organisation. Find evidence from the last 3 years on:
+1. Team size and structure at similar-sized organisations.
+2. Measured outcomes (DORA metrics, onboarding time) after adoption.
+3. Common reasons these teams failed.
+Prefer engineering blogs from named companies, conference talks and
+DORA research. Treat vendor marketing as low-confidence and label it.
+Output: a table per question, each row cited, then the 3 findings
+most relevant to my proposal, and where the sources disagree.</code></pre>
+  </article>
+
+  <article class="lesson" id="rs-verify" data-title="Checking what it found">
+    <h3>Checking what it found</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Failure</th><th>What it looks like</th><th>Check</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Citation doesn't support the claim</strong></td><td>A real link that says something different, or less</td><td>Open the sources behind your key claims</td></tr>
+        <tr><td><strong>Out of date</strong></td><td>Last year's pricing, features or org charts</td><td>Look at the date on each source, especially for products</td></tr>
+        <tr><td><strong>Single source</strong></td><td>A striking statistic that appears only once</td><td>Ask: "Which claims rest on only one source?"</td></tr>
+        <tr><td><strong>Vendor bias</strong></td><td>Glowing results from the company selling the product</td><td>Ask it to label who wrote each source</td></tr>
+        <tr><td><strong>Smoothed-over conflict</strong></td><td>A neat conclusion where sources actually disagree</td><td>Ask for disagreements explicitly, as in the prompt above</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><strong>Your question shapes the answer</strong>Ask "find evidence that platform teams work" and you'll get it. Ask for evidence on both sides, or ask a second session to research the case against.</div>
+  </article>
+
+  <article class="lesson" id="rs-proposals" data-title="Research for proposals and data">
+    <h3>Research for proposals and data</h3>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">⚖️</div><h5>Options comparison</h5><p>Three to five options against the same criteria, in a table, with sources. The backbone of most proposals.</p></div>
+      <div class="card"><div class="icon-dot">🏢</div><h5>Precedent</h5><p>"Who has done this before, and what happened?" Named examples persuade more than general claims.</p></div>
+      <div class="card"><div class="icon-dot">🥊</div><h5>The case against</h5><p>A separate research run on the strongest objections, so you meet them before your stakeholders do.</p></div>
+      <div class="card"><div class="icon-dot">📊</div><h5>Your own data</h5><p>Upload an export (incidents, costs, survey results) and ask for analysis done in code, with the method shown.</p></div>
+      <div class="card"><div class="icon-dot">📝</div><h5>Internal context</h5><p>Connectors bring in your own documents and email, so the research matches your organisation, not just the internet.</p></div>
+      <div class="card"><div class="icon-dot">🧭</div><h5>Summary for decision-makers</h5><p>Finish with a one-page brief: the question, three findings, confidence, and what's still unknown.</p></div>
+    </div>
+    <div class="callout tip"><strong>Analysis: insist on code</strong>For numbers, ask the agent to analyse your data by writing and running code, and to show the code. You can check a method; you can't check a number it "just knows".</div>
+  </article>
+
+  <article class="lesson" id="rs-summary" data-title="Research: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Frame the question around a decision</strong>, with sources to prefer and a format for the answer.</li>
+      <li><strong>Ask for disagreements and confidence</strong>, not just conclusions.</li>
+      <li><strong>Open the sources behind your key claims.</strong></li>
+      <li><strong>Research the case against</strong>, separately.</li>
+      <li><strong>For data, insist on code</strong> you can inspect.</li>
     </ol>
   </article>
 </section>
@@ -1493,6 +2436,105 @@ create, complete or move anything in Microsoft 365.</code></pre>
 </section>
 
 <!-- ============================================================
+     ROLLING AI OUT TO TEAMS
+     ============================================================ -->
+<section class="topic" id="rollout" data-title="Rolling AI out to teams" data-icon="🚀">
+  <div class="topic-head">
+    <div class="badge">🚀</div>
+    <div><h2>Rolling AI out to teams</h2><p>Going from a few enthusiasts to a whole organisation using AI well, and showing that it's working.</p></div>
+  </div>
+
+  <article class="lesson" id="ro-stages" data-title="Stages of adoption">
+    <h3>Stages of adoption</h3>
+    <p>Handing out licences is the easy part. The value comes as teams move from individual experiments to shared practice and then to redesigned ways of working. Most organisations have teams at every stage at once.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 270" role="img" aria-label="Five rising stages: explore, personal habits, team assets, redesigned workflows, measured outcomes">
+        <g class="anim" style="--d:0s"><rect x="20" y="190" width="125" height="60" rx="12" class="d-box"/><text x="82" y="216" text-anchor="middle" class="d-text" font-size="12">🌱 Explore</text><text x="82" y="236" text-anchor="middle" class="d-sub">licences, curiosity</text></g>
+        <g class="anim" style="--d:.15s"><rect x="160" y="150" width="125" height="100" rx="12" class="d-box"/><text x="222" y="176" text-anchor="middle" class="d-text" font-size="12">🧑 Habits</text><text x="222" y="196" text-anchor="middle" class="d-sub">individuals use</text><text x="222" y="212" text-anchor="middle" class="d-sub">it daily</text></g>
+        <g class="anim" style="--d:.3s"><rect x="300" y="110" width="125" height="140" rx="12" class="d-box" stroke="var(--accent)"/><text x="362" y="136" text-anchor="middle" class="d-text" font-size="12">🧰 Team assets</text><text x="362" y="156" text-anchor="middle" class="d-sub">shared skills,</text><text x="362" y="172" text-anchor="middle" class="d-sub">instructions,</text><text x="362" y="188" text-anchor="middle" class="d-sub">plugins</text></g>
+        <g class="anim" style="--d:.45s"><rect x="440" y="70" width="125" height="180" rx="12" class="d-box" stroke="var(--accent-2)"/><text x="502" y="96" text-anchor="middle" class="d-text" font-size="12">🔄 Workflows</text><text x="502" y="116" text-anchor="middle" class="d-sub">specs, delegation,</text><text x="502" y="132" text-anchor="middle" class="d-sub">review redesigned</text></g>
+        <g class="anim" style="--d:.6s"><rect x="580" y="30" width="125" height="220" rx="12" class="d-box" stroke="var(--copilot)"/><text x="642" y="56" text-anchor="middle" class="d-text" font-size="12">📈 Outcomes</text><text x="642" y="76" text-anchor="middle" class="d-sub">measured,</text><text x="642" y="92" text-anchor="middle" class="d-sub">improved</text></g>
+        <text x="200" y="60" class="d-sub anim" style="--d:.8s">most value arrives here →</text>
+      </svg>
+      <figcaption><span>Each stage builds on the last. Measuring "licences used" only tells you about the first one.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+  </article>
+
+  <article class="lesson" id="ro-standardise" data-title="What to standardise, what to leave free">
+    <h3>What to standardise, what to leave free</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Standardise</th><th>Leave to teams and individuals</th></tr></thead>
+      <tbody>
+        <tr><td>Approved tools, and which data may go into them</td><td>How people prompt and which surface they prefer</td></tr>
+        <tr><td>Guardrails: permissions baseline, hooks, approved MCP servers</td><td>Personal skills and shortcuts</td></tr>
+        <tr><td>Review bar for AI-written code (same as for everyone)</td><td>Model choice, within the approved set</td></tr>
+        <tr><td>Where shared assets live (instructions, skills, plugins)</td><td>Team-specific skills and canvases</td></tr>
+        <tr><td>How you measure impact</td><td>Experiments with new tools, in a sandbox</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>Make the right way the easy way</strong>A team marketplace with good skills and safe defaults spreads practice faster than a policy document. People adopt what saves them time.</div>
+  </article>
+
+  <article class="lesson" id="ro-measure" data-title="Measuring impact">
+    <h3>Measuring impact</h3>
+    <p>Measure outcomes, not activity. "Lines of code generated" and "suggestions accepted" are easy to count and easy to game, and they say little about value.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Layer</th><th>Examples</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Adoption</strong></td><td>Active users, which features they use, adoption stage</td><td>Copilot usage metrics and impact dashboard; Claude admin console</td></tr>
+        <tr><td><strong>Delivery</strong></td><td>Lead time, deployment frequency, change failure rate, time to restore</td><td>DORA metrics from your delivery tooling</td></tr>
+        <tr><td><strong>Quality</strong></td><td>Incidents, rework, review time</td><td>Incident and PR data</td></tr>
+        <tr><td><strong>Experience</strong></td><td>Time saved, satisfaction, friction</td><td>Short regular surveys and retros</td></tr>
+        <tr><td><strong>Cost</strong></td><td>Spend per team against the outcomes above</td><td>Billing and budgets (see Cost &amp; usage)</td></tr>
+      </tbody>
+    </table></div>
+    <p>GitHub's Copilot impact dashboard (2026) groups users into adoption cohorts and links them to pull request output, with a return-on-investment view. GitHub itself cautions that the cohorts compare different groups of people, so pair the dashboards with surveys and retros. DORA's research makes a similar point: by 2025, around 90% of software professionals were using AI, but adoption alone didn't guarantee better results. The surrounding capabilities, such as good platforms, small batches and clear priorities, decided whether it helped.</p>
+    <div class="callout warn"><strong>Baseline first</strong>Capture your delivery and experience metrics <em>before</em> a big rollout. Without a baseline, every later number is a guess.</div>
+  </article>
+
+  <article class="lesson" id="ro-objections" data-title="Objections you'll hear">
+    <h3>Objections you'll hear</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Objection</th><th>A fair response</th></tr></thead>
+      <tbody>
+        <tr><td>"The code quality is worse."</td><td>Sometimes true. The review bar doesn't change, and shared instructions, skills and tests lift quality. Measure rework and incidents, not impressions.</td></tr>
+        <tr><td>"It's a security risk."</td><td>It can be. Guardrails, approved tools and data rules are the answer, and they're enforceable (see Guardrails).</td></tr>
+        <tr><td>"It's slower for me."</td><td>Often true at first, and for some tasks it stays true. Ask which tasks, and share what works for others.</td></tr>
+        <tr><td>"Is this about replacing us?"</td><td>Answer honestly and specifically for your organisation. Show where the freed time goes, and invest in the skills that matter more now: specs, review, design.</td></tr>
+        <tr><td>"It costs too much."</td><td>Compare cost with outcomes, and fix the habits that waste money before cutting access.</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+
+  <article class="lesson" id="ro-plan" data-title="A 90-day plan">
+    <h3>A 90-day plan</h3>
+    <ol class="steps">
+      <li><strong>Days 1–30: foundations.</strong> Baseline metrics. Agree tools, data rules and guardrails. Recruit a champion in each team. Run a few show-and-tells.</li>
+      <li><strong>Days 31–60: shared assets.</strong> Each pilot team writes shared instructions (<code>AGENTS.md</code>) and one or two skills. Start an internal marketplace. Hold weekly office hours.</li>
+      <li><strong>Days 61–90: workflows.</strong> Pilot SDD and background agents on real work. Plan review capacity. Compare against the baseline and publish what you learned, good and bad.</li>
+    </ol>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🏅</div><h5>Champions</h5><p>One enthusiast per team, with time set aside to help others and feed back what's working.</p></div>
+      <div class="card"><div class="icon-dot">🎬</div><h5>Show and tell</h5><p>Short demos of real work beat training decks. Show the failures too.</p></div>
+      <div class="card"><div class="icon-dot">📚</div><h5>A shared guide</h5><p>A living reference, like this field guide, that teams can add to.</p></div>
+    </div>
+    <div class="callout em"><strong>Why this matters for an engineering leader</strong>AI adoption is an organisational change, not a tooling rollout. It succeeds the same way other changes do: a clear why, visible sponsorship, early wins shared widely, honest measurement and room for teams to adapt it to their work.</div>
+  </article>
+
+  <article class="lesson" id="ro-summary" data-title="Rolling out: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li><strong>Licences are stage one.</strong> The value comes from team assets and redesigned workflows.</li>
+      <li><strong>Standardise the guardrails and the shared assets</strong>; leave personal style free.</li>
+      <li><strong>Measure outcomes</strong> (DORA, quality, experience, cost) against a baseline, not activity.</li>
+      <li><strong>Answer objections with evidence</strong> and enforceable controls.</li>
+      <li><strong>Treat it as organisational change</strong>, with champions and honest reporting.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
      REFERENCE
      ============================================================ -->
 <section class="topic" id="reference" data-title="Reference" data-icon="📚">
@@ -1522,6 +2564,18 @@ create, complete or move anything in Microsoft 365.</code></pre>
         <tr><td>Hook</td><td>A script the harness runs automatically on an event (e.g. before a file edit).</td></tr>
         <tr><td>Canvas</td><td>A shared, interactive panel in the GitHub Copilot app that you and the agent both read and update.</td></tr>
         <tr><td>Work IQ</td><td>Microsoft's MCP server and CLI giving agents access to Microsoft 365 mail, calendar, Teams and Planner.</td></tr>
+        <tr><td>Background agent</td><td>An agent that works on its own in a cloud sandbox from a task or issue and returns a pull request.</td></tr>
+        <tr><td>Plugin</td><td>A bundle of skills, agents, hooks, MCP servers and more, installed in one step.</td></tr>
+        <tr><td>Marketplace</td><td>A list of plugins, usually a Git repository, that people add once and install from.</td></tr>
+        <tr><td>Permission mode</td><td>How much an agent may do without asking, from "ask every time" to fully automatic.</td></tr>
+        <tr><td>Prompt injection</td><td>Instructions hidden in content the agent reads (a web page, email or issue) that try to redirect it.</td></tr>
+        <tr><td>Lethal trifecta</td><td>Private data + untrusted content + a way to send data out: the combination that makes prompt injection dangerous.</td></tr>
+        <tr><td>Eval</td><td>A set of real examples, with what good looks like, used to test a prompt, skill or model.</td></tr>
+        <tr><td>AI as judge</td><td>Using a model to score outputs against a rubric. Check it agrees with a human first.</td></tr>
+        <tr><td>Deep research</td><td>An agent loop that plans, searches many sources and writes a cited report.</td></tr>
+        <tr><td>Token</td><td>A chunk of text the model reads or writes. The unit that drives cost.</td></tr>
+        <tr><td>AI credits</td><td>The unit of Copilot usage-based billing since June 2026.</td></tr>
+        <tr><td>Spec Kit</td><td>GitHub's open-source toolkit for Spec Driven Development.</td></tr>
         <tr><td>SDD</td><td>Spec Driven Development: write the spec first, then let agents build against it.</td></tr>
       </tbody>
     </table></div>
@@ -1549,6 +2603,25 @@ create, complete or move anything in Microsoft 365.</code></pre>
       <li><a href="https://github.com/microsoft/work-iq" target="_blank" rel="noopener">github.com/microsoft/work-iq</a>: Work IQ MCP server and CLI (see ADMIN-INSTRUCTIONS.md)</li>
       <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/cli" target="_blank" rel="noopener">Microsoft Learn: Work IQ CLI</a></li>
       <li><a href="https://techcommunity.microsoft.com/blog/plannerblog/enable-agentic-work-management-with-microsoft-planner-mcp-server/4529339" target="_blank" rel="noopener">Planner blog: Microsoft Planner MCP server</a></li>
+      <li><a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol: specification and docs</a></li>
+      <li><a href="https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-mcp-usage/restrict-based-on-registry" target="_blank" rel="noopener">GitHub Docs: restricting MCP servers with a registry</a></li>
+      <li><a href="https://docs.github.com/en/copilot/concepts/agents/about-plugins" target="_blank" rel="noopener">GitHub Docs: about plugins</a></li>
+      <li><a href="https://docs.github.com/en/copilot/reference/plugin-and-marketplace-reference" target="_blank" rel="noopener">GitHub Docs: plugin and marketplace reference</a></li>
+      <li><a href="https://code.claude.com/docs/en/plugins" target="_blank" rel="noopener">Claude Code docs: plugins</a></li>
+      <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Claude Code docs: sub-agents</a></li>
+      <li><a href="https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-coding-agent" target="_blank" rel="noopener">GitHub Docs: about the Copilot cloud agent</a></li>
+      <li><a href="https://code.claude.com/docs/en/claude-code-on-the-web" target="_blank" rel="noopener">Claude Code docs: Claude Code on the web</a></li>
+      <li><a href="https://github.github.com/spec-kit/" target="_blank" rel="noopener">GitHub Spec Kit</a></li>
+      <li><a href="https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/" target="_blank" rel="noopener">GitHub blog: spec-driven development with AI</a></li>
+      <li><a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">Claude Code docs: hooks</a></li>
+      <li><a href="https://docs.github.com/en/copilot/concepts/agents/hooks" target="_blank" rel="noopener">GitHub Docs: about hooks for Copilot</a></li>
+      <li><a href="https://code.claude.com/docs/en/iam" target="_blank" rel="noopener">Claude Code docs: permissions</a></li>
+      <li><a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/" target="_blank" rel="noopener">Simon Willison: the lethal trifecta for AI agents</a></li>
+      <li><a href="https://docs.github.com/en/copilot/concepts/billing/organizations-and-enterprises/usage-based-billing" target="_blank" rel="noopener">GitHub Docs: Copilot usage-based billing</a></li>
+      <li><a href="https://docs.github.com/en/copilot/concepts/copilot-usage-metrics/copilot-metrics" target="_blank" rel="noopener">GitHub Docs: Copilot usage metrics</a></li>
+      <li><a href="https://github.blog/changelog/2026-07-22-new-copilot-usage-metrics-impact-dashboard/" target="_blank" rel="noopener">GitHub changelog: Copilot impact dashboard</a></li>
+      <li><a href="https://dora.dev/research/" target="_blank" rel="noopener">DORA research</a></li>
+      <li><a href="https://www.anthropic.com/engineering/built-multi-agent-research-system" target="_blank" rel="noopener">Anthropic: how we built our multi-agent research system</a></li>
       <li><a href="https://awesome-copilot.github.com/skills/" target="_blank" rel="noopener">Awesome GitHub Copilot: community skills</a></li>
     </ul>
   </article>
