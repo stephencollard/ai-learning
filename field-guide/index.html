@@ -603,7 +603,7 @@ mark{background:color-mix(in srgb,var(--accent-3) 55%,transparent)}
       <tbody>
         <tr><td><strong>Write</strong></td><td>Ask it to keep a plan or notes file; auto memory; <code>CLAUDE.md</code></td><td>Plan or notes files in the repo; Copilot Memory</td></tr>
         <tr><td><strong>Select</strong></td><td>Skills, <code>@file</code> mentions, Project knowledge, on-demand tool loading</td><td>Skills, <code>#file</code> and other <code>#</code> references, Copilot Spaces</td></tr>
-        <tr><td><strong>Compress</strong></td><td>Automatic compaction, <code>/compact</code> (with a focus hint)</td><td>Automatic summarising of long sessions, or start a new session</td></tr>
+        <tr><td><strong>Compress</strong></td><td>Automatic compaction, <code>/compact</code> (with a focus hint)</td><td>Automatic compaction, <code>/compact</code> (with a focus hint), or start a new session</td></tr>
         <tr><td><strong>Isolate</strong></td><td>Sub-agents; <code>/clear</code> between unrelated tasks</td><td>Custom agents and sub-agents; new chat per task</td></tr>
       </tbody>
     </table></div>
@@ -617,7 +617,7 @@ mark{background:color-mix(in srgb,var(--accent-3) 55%,transparent)}
       <li><strong>Point, don't paste.</strong> Reference the three files that matter rather than pasting the whole folder, and let the agent search for the rest.</li>
       <li><strong>Keep always-on files short.</strong> Every line in <code>CLAUDE.md</code> or <code>copilot-instructions.md</code> is paid for on every turn. Move detail into skills.</li>
       <li><strong>Connect fewer tools.</strong> Each MCP server adds tool definitions to the window. Connect what you use, and disconnect what you don't.</li>
-      <li><strong>Compact between tasks, not mid-task.</strong> Summarising in the middle of a tricky change can drop the reasoning you need.</li>
+      <li><strong>Compact between tasks, not mid-task.</strong> Summarising in the middle of a tricky change can drop the reasoning you need. See <a href="#compaction">Conversation compacting</a>.</li>
       <li><strong>Make the agent write things down.</strong> A <code>PLAN.md</code> or <code>POC.md</code> survives compaction, a new session and even a change of tool.</li>
     </ol>
   </article>
@@ -642,6 +642,147 @@ mark{background:color-mix(in srgb,var(--accent-3) 55%,transparent)}
       <li><strong>More context can mean worse results.</strong> Aim for the smallest set of information that does the job.</li>
       <li><strong>Write, select, compress, isolate.</strong> Every tool feature for managing context is one of these four.</li>
       <li><strong>Fresh sessions are free.</strong> Use them, and carry forward a written summary rather than the whole history.</li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============================================================
+     CONVERSATION COMPACTING
+     ============================================================ -->
+<section class="topic" id="compaction" data-title="Conversation compacting" data-icon="🗜️">
+  <div class="topic-head">
+    <div class="badge">🗜️</div>
+    <div><h2>Conversation compacting</h2><p>What happens when a long session gets summarised, and how to avoid losing what matters.</p></div>
+  </div>
+
+  <article class="lesson" id="cp-what" data-title="What is compacting?">
+    <h3>What is compacting? <span class="tag both">Transferable</span></h3>
+    <p>A long session eventually fills the context window. <strong>Compacting</strong> (or compaction) is how the harness makes room: it asks a model to summarise the conversation so far, then carries on with the summary <em>in place of</em> the original messages. You stay in the same session, but the model is now working from notes about the conversation.</p>
+    <p>It's like handing over to a colleague mid-project. A good handover note keeps them moving. Anything the note leaves out, they don't know, and they may not realise it's missing.</p>
+
+    <figure class="diagram" data-anim>
+      <svg viewBox="0 0 720 330" role="img" aria-label="Before compacting, the window is nearly full of messages, file contents and test output. After compacting, the instructions are still there, a short summary replaces the history, and most of the window is free">
+        <text x="150" y="30" text-anchor="middle" class="d-text">Before</text>
+        <rect x="40" y="44" width="220" height="260" rx="16" fill="none" stroke="var(--line-2)" stroke-width="2"/>
+        <g class="anim" style="--d:.1s"><rect x="52" y="258" width="196" height="34" rx="8" fill="color-mix(in srgb,var(--claude) 45%,transparent)"/><text x="150" y="280" text-anchor="middle" class="d-text" font-size="13">Instructions</text></g>
+        <g class="anim" style="--d:.3s"><rect x="52" y="208" width="196" height="44" rx="8" fill="color-mix(in srgb,var(--accent) 30%,transparent)"/><text x="150" y="235" text-anchor="middle" class="d-text" font-size="13">Early messages</text></g>
+        <g class="anim" style="--d:.5s"><rect x="52" y="132" width="196" height="70" rx="8" fill="color-mix(in srgb,var(--accent) 30%,transparent)"/><text x="150" y="172" text-anchor="middle" class="d-text" font-size="13">Files and test output</text></g>
+        <g class="anim" style="--d:.7s"><rect x="52" y="56" width="196" height="70" rx="8" fill="color-mix(in srgb,var(--accent) 30%,transparent)"/><text x="150" y="96" text-anchor="middle" class="d-text" font-size="13">Recent messages</text></g>
+
+        <g class="anim" style="--d:1.1s">
+          <path d="M280 170 H 428" class="d-line flowline" stroke="var(--accent-2)"/>
+          <path d="M428 162 l12 8 l-12 8 z" fill="var(--accent-2)"/>
+          <text x="357" y="154" text-anchor="middle" class="d-text">Summarise</text>
+          <text x="357" y="196" text-anchor="middle" class="d-sub">detail is lost here</text>
+        </g>
+
+        <text x="570" y="30" text-anchor="middle" class="d-text">After</text>
+        <rect x="460" y="44" width="220" height="260" rx="16" fill="none" stroke="var(--line-2)" stroke-width="2"/>
+        <g class="anim" style="--d:1.4s"><rect x="472" y="258" width="196" height="34" rx="8" fill="color-mix(in srgb,var(--claude) 45%,transparent)"/><text x="570" y="280" text-anchor="middle" class="d-text" font-size="13">Instructions</text></g>
+        <g class="anim" style="--d:1.6s"><rect x="472" y="208" width="196" height="44" rx="8" fill="color-mix(in srgb,var(--accent-3) 60%,transparent)"/><text x="570" y="235" text-anchor="middle" class="d-text" font-size="13">Summary</text></g>
+        <g class="anim" style="--d:1.8s"><rect x="472" y="56" width="196" height="146" rx="8" fill="none" stroke="var(--line-2)" stroke-dasharray="5 5"/><text x="570" y="133" text-anchor="middle" class="d-sub">free space</text></g>
+      </svg>
+      <figcaption><span>The history is replaced by a much shorter summary. Proportions are illustrative.</span><button class="btn replay">↻ Replay</button></figcaption>
+    </figure>
+
+    <h4>When it happens</h4>
+    <ul>
+      <li><strong>Automatically</strong>, as the window fills up. It can happen in the middle of a task.</li>
+      <li><strong>When you ask</strong>, by typing <code>/compact</code>. You choose the moment, and can say what the summary should keep.</li>
+    </ul>
+  </article>
+
+  <article class="lesson" id="cp-effect" data-title="The effect it can have">
+    <h3>The effect it can have <span class="tag both">Transferable</span></h3>
+    <p>Compacting is useful. It lets long work continue, clears out stale material that causes <a href="#c-rot">context rot</a>, and makes later turns smaller. The cost is that <strong>a summary always leaves something out</strong>, and a model decides what.</p>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>What tends to go</th><th>What you might notice</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Early instructions</strong> given only in chat</td><td>It ignores "don't change the public API", which you said an hour ago</td></tr>
+        <tr><td><strong>Exact details</strong>: error text, figures, file contents</td><td>It re-reads files, or works from an approximate version</td></tr>
+        <tr><td><strong>The reasons</strong> behind decisions</td><td>It reopens a choice you'd already settled</td></tr>
+        <tr><td><strong>Failed attempts</strong></td><td>It tries the same dead end again</td></tr>
+        <tr><td><strong>Doubt</strong>: "probably", "not tested yet"</td><td>A guess comes back stated as a fact</td></tr>
+      </tbody>
+    </table></div>
+
+    <p>These losses are easy to miss because the model carries on just as confidently. Repeated compacting can make them worse, since each new summary builds on the last one.</p>
+
+    <div class="callout warn"><strong>Don't rely on chat for safety limits</strong>"Never touch production" typed at the start of a session may not survive a summary. Put rules like that in your instructions file, and enforce the critical ones with <a href="#guardrails">permissions and hooks</a>, which don't depend on the model remembering.</div>
+    <details class="check"><summary>After an hour's work, the agent suggests a library you ruled out at the start. What probably happened, and what's the fix?</summary><div>The session was probably compacted and your decision didn't make it into the summary. Restate it now, then record it, with the reason, in a plan file or your instructions file so it doesn't depend on the conversation.</div></details>
+  </article>
+
+  <article class="lesson" id="cp-survives" data-title="What survives in Claude Code">
+    <h3>What survives in Claude Code <span class="tag claude">Claude</span></h3>
+    <p>What matters is <strong>where the information lives</strong>. Anything stored in a file can be loaded again. Anything that exists only in the conversation depends on the summary.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Information</th><th>After compacting</th></tr></thead>
+      <tbody>
+        <tr><td>Main project <code>CLAUDE.md</code> and auto memory</td><td>Reloaded from disk</td></tr>
+        <tr><td>A plan made in plan mode</td><td>Reloaded from disk</td></tr>
+        <tr><td><code>CLAUDE.md</code> files in subfolders, and rules limited to certain paths</td><td>Dropped, then reloaded when they're next needed</td></tr>
+        <tr><td>Skills you've used</td><td>Added back up to a size limit. Long ones are cut from the end and the oldest are dropped first</td></tr>
+        <tr><td>Files it has read</td><td>Contents go. It gets the paths of up to five recently modified files, so it can read them again</td></tr>
+        <tr><td>Things you said in chat</td><td>Only what the summary kept</td></tr>
+      </tbody>
+    </table></div>
+    <p>Your files on disk aren't changed by compacting. Only the model's view of the conversation is.</p>
+  </article>
+
+  <article class="lesson" id="cp-control" data-title="Taking control in Claude and Copilot">
+    <h3>Taking control in Claude and Copilot</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>To do this</th><th>Claude Code</th><th>GitHub Copilot</th></tr></thead>
+      <tbody>
+        <tr><td><strong>See how full the window is</strong></td><td><code>/context</code></td><td><code>/context</code> in the CLI; the context window control in VS Code's chat box</td></tr>
+        <tr><td><strong>Compact now, with a focus</strong></td><td><code>/compact focus on the auth bug fix</code></td><td><code>/compact focus on the auth module</code>, in the CLI and VS Code</td></tr>
+        <tr><td><strong>Set what's always kept</strong></td><td>A "Compact instructions" section in <code>CLAUDE.md</code></td><td>Add a focus each time you compact</td></tr>
+        <tr><td><strong>Know when it's automatic</strong></td><td>Near the limit you set with <code>/autocompact</code>. The default is around 400,000 tokens on current large-window models</td><td>From about 80% full in the CLI. VS Code compacts when the window fills, and has a setting to turn this off</td></tr>
+        <tr><td><strong>Start clean instead</strong></td><td><code>/clear</code></td><td>Start a new chat session</td></tr>
+      </tbody>
+    </table></div>
+    <p>Thresholds and commands change often, so check the current docs before relying on a number.</p>
+
+    <h4>Compact, or start fresh?</h4>
+    <div class="grid">
+      <div class="card"><div class="icon-dot">🗜️</div><h5>Compact</h5><p>Same task, more to do, and the history still matters. Best at a natural break, such as once the tests pass.</p></div>
+      <div class="card"><div class="icon-dot">🧹</div><h5>Start fresh</h5><p>A new task, or a session that has gone wrong. A summary of a confused session can carry the confusion forward.</p></div>
+      <div class="card"><div class="icon-dot">🧪</div><h5>Use a sub-agent</h5><p>Bulky side-work, such as reading logs. The main session stays small, so it needs compacting less often.</p></div>
+    </div>
+  </article>
+
+  <article class="lesson" id="cp-habits" data-title="A routine for long sessions">
+    <h3>A routine for long sessions <span class="tag both">Transferable</span></h3>
+    <ol class="steps">
+      <li><strong>Put lasting rules in a file.</strong> If it must hold for the whole session, it belongs in <code>CLAUDE.md</code> or <code>copilot-instructions.md</code>.</li>
+      <li><strong>Keep a running notes file.</strong> Ask the agent to record decisions, reasons, dead ends and next steps as it goes.</li>
+      <li><strong>Compact at a break you choose.</strong> Don't wait for it to happen halfway through a tricky change.</li>
+      <li><strong>Say what to keep.</strong> Name the decisions, constraints and open questions that matter.</li>
+      <li><strong>Check afterwards.</strong> Ask for the goal, the constraints and the next step, and correct any gaps before work continues.</li>
+    </ol>
+<pre><code><span class="tok-c"># Before: save the state to a file</span>
+Update PLAN.md with what we've decided and why, what we tried that
+didn't work, what's still untested, and the next step.
+
+<span class="tok-c"># Compact with a focus</span>
+/compact Keep the API constraints, the reasons for our decisions,
+failed approaches and anything not yet tested.
+
+<span class="tok-c"># After: check what it still knows</span>
+Read PLAN.md. Then tell me the goal, the constraints and the next
+step before you change anything.</code></pre>
+    <div class="callout tip"><strong>It applies to proposals too</strong>In a long drafting session, the figures and wording you agreed early on are the parts most at risk. Keep them in a document, and check the final draft against that rather than against the chat.</div>
+  </article>
+
+  <article class="lesson" id="cp-summary" data-title="Compacting: key takeaways">
+    <h3>Key takeaways</h3>
+    <ol class="steps">
+      <li>Compacting swaps the conversation for a summary so that work can continue.</li>
+      <li>Detail is lost, and the model won't necessarily notice or tell you.</li>
+      <li>Files can be reloaded. Things said only in chat may not survive.</li>
+      <li>Compact at a natural break, say what to keep, and check the result.</li>
+      <li>For a new task or a muddled session, start fresh instead.</li>
     </ol>
   </article>
 </section>
@@ -2554,7 +2695,7 @@ create, complete or move anything in Microsoft 365.</code></pre>
         <tr><td>Context window</td><td>How much the model can "see" at once. A limited resource.</td></tr>
         <tr><td>Context engineering</td><td>Curating everything that goes into the context window, not just the prompt.</td></tr>
         <tr><td>Context rot</td><td>The drop in recall and focus as more and more is loaded into the context window.</td></tr>
-        <tr><td>Compaction</td><td>Summarising a long session's history so work can continue in the same window.</td></tr>
+        <tr><td>Compaction</td><td>Replacing a long session's history with a summary so work can continue. Some detail is lost.</td></tr>
         <tr><td>Memory</td><td>Information written outside the model and loaded back into later sessions.</td></tr>
         <tr><td>Auto model selection</td><td>Letting the tool (e.g. Copilot's Auto) choose a model for each request.</td></tr>
         <tr><td>Skill</td><td>A folder with SKILL.md and optional resources, loaded when relevant (open standard).</td></tr>
@@ -2593,6 +2734,9 @@ create, complete or move anything in Microsoft 365.</code></pre>
       <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic: Effective context engineering for AI agents</a></li>
       <li><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Claude Code docs: memory (CLAUDE.md and auto memory)</a></li>
       <li><a href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Claude Code docs: the context window</a></li>
+      <li><a href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noopener">Claude Code docs: how Claude Code works</a></li>
+      <li><a href="https://docs.github.com/en/copilot/concepts/agents/copilot-cli/context-management" target="_blank" rel="noopener">GitHub Docs: managing context in Copilot CLI</a></li>
+      <li><a href="https://code.visualstudio.com/docs/copilot/chat/copilot-chat-context" target="_blank" rel="noopener">VS Code docs: manage context for AI</a></li>
       <li><a href="https://docs.github.com/en/copilot/concepts/agents/copilot-memory" target="_blank" rel="noopener">GitHub Docs: About Copilot Memory</a></li>
       <li><a href="https://docs.github.com/en/copilot/concepts/auto-model-selection" target="_blank" rel="noopener">GitHub Docs: Copilot auto model selection</a></li>
       <li><a href="https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview" target="_blank" rel="noopener">Claude docs: prompt engineering overview</a></li>
